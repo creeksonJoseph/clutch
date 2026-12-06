@@ -1,0 +1,1 @@
+export const EPOCH_UTC = Date.UTC(2026, 11, 7);

@@ -1,0 +1,159 @@
+# 04 - Data model (Redis)
+
+Redis is the only storage. Build every key through functions in `src/server/core/keys.ts`. Never hand-type a key anywhere else.
+
+## Rules
+
+- Allowed structures: strings (JSON or plain), numbers via `incrBy`, hashes, sorted sets. Do NOT use Redis sets or lists (not supported in Devvit Redis).
+- There is no key scanning. Every collection needs an index key (a sorted set or hash you maintain).
+- JSON values are stored as strings: `JSON.stringify` on write, `JSON.parse` on read, with a try/catch that treats a bad value as missing.
+- "Do this once" operations use an atomic counter: `(await redis.incrBy(flagKey, 1)) === 1` means you won the race. Anything else means someone already did it.
+- Verify each Redis method name and argument shape in `node_modules/@devvit/redis` types before use. Methods used in this project: `get`, `set`, `incrBy`, `hSet`, `hGet`, `hGetAll`, `hIncrBy`, `zAdd`, `zIncrBy`, `zRange`, `zCard`, `zScore`, `expire`.
+
+## Keys
+
+`{gen}` is the generation number, `{uid}` is the Reddit user id, `{pid}` is the post id.
+
+### Posts and generations
+
+| Key | Type | Value |
+|---|---|---|
+| `post:{pid}:gen` | string | generation number as text |
+| `gen:{gen}:sig` | string | JSON `Signature` (see `03`) |
+| `gen:{gen}:summary` | string | JSON `GenSummary` (written when the generation is closed) |
+| `gen:{gen}:closed` | string | `"1"` once evolution has consumed this generation |
+| `gen:{gen}:seeded` | number | atomic flag, bots seeded once |
+| `gen:{gen}:closeflag` | number | atomic flag, so the generation closes once |
+| `latest:gen` | string | number of the newest generation that has a signature |
+
+```ts
+type GenSummary = {
+  gen: number;
+  forgeries: number;      // forgeries with at least 1 inspection
+  judgments: number;
+  catchRate: number;      // 0..1
+  note: string;           // the note that was shown during this generation (its own signature note)
+  tells: TraitId[];       // traits that tightened for the NEXT generation
+  simulated: boolean;     // true for fast-forward generations
+};
+```
+
+### Forgeries
+
+| Key | Type | Value |
+|---|---|---|
+| `forge:{id}` | string | JSON `ForgeRecord` |
+| `forge:{id}:stats` | hash | fields `shown`, `caught` (numbers) |
+| `gen:{gen}:forgeries` | zset | member = forge id, score = `shown` count (so the least inspected come first) |
+| `gen:{gen}:humans` | hash | field = forge id, value = `"1"` for human forgeries (lets us exclude bots from the Hall of Forgers) |
+
+```ts
+type ForgeRecord = {
+  id: string;            // "h-{gen}-{uid}" for humans, "b-{gen}-{n}" for bots
+  gen: number;
+  authorId: string | null;     // null for bots
+  authorName: string | null;   // null for bots, display "a wild cuckoo"
+  isBot: boolean;
+  botSkill: number | null;     // 0..1, only for bots
+  egg: Egg;
+  createdAt: number;           // ms
+  lateArchive: boolean;        // true if created after the generation closed
+};
+```
+
+One human egg per user per generation, so the human id is deterministic: `h-{gen}-{uid}`.
+
+### Per-player, per-generation
+
+| Key | Type | Value |
+|---|---|---|
+| `gen:{gen}:u:{uid}:judged` | number | how many nests this player finished (max 3) |
+| `gen:{gen}:u:{uid}:caught` | number | how many of those they caught |
+| `gen:{gen}:u:{uid}:seen` | hash | field = forge id inspected, so no repeats |
+| `gen:{gen}:u:{uid}:forgeflag` | number | atomic flag for "already forged" |
+| `gen:{gen}:u:{uid}:forgeId` | string | the id of their forged egg |
+| `gen:{gen}:u:{uid}:open` | string | roundId of the currently open round (so refresh does not skip a nest) |
+
+### Rounds
+
+| Key | Type | Value |
+|---|---|---|
+| `round:{roundId}` | string | JSON `{ gen, uid, forgeId, correctIndex, n }` where `n` is nest number 1 to 3 |
+| `round:{roundId}:answered` | number | atomic flag |
+
+Set an expiry of 3 days on both round keys right after writing them (`expire`).
+
+`roundId` is a random 12 character string (letters and digits) from `Math.random()`. This is the only allowed use of `Math.random()` in server code besides seeds.
+
+### Profiles (lifetime)
+
+| Key | Type | Value |
+|---|---|---|
+| `user:{uid}:profile` | hash | fields below, all numbers stored as text |
+
+Fields: `streak`, `lastGen` (last generation completed), `days` (completed days), `judged`, `caught`, `forged`, `mineShown` (times others inspected my eggs), `mineFooled` (times my eggs fooled someone).
+
+Lifetime detection rate = `caught / judged`. Lifetime fool rate = `mineFooled / mineShown`. Use 0.5 when the denominator is 0.
+
+## Reading and writing patterns
+
+### Creating or loading a generation (`generation.ts`)
+
+```ts
+export async function getOrCreateSignature(gen: number): Promise<Signature>
+```
+1. `get gen:{gen}:sig`. If present, parse and return.
+2. If `gen <= 0`: build `startSignature()`, `set`, set `latest:gen`, return.
+3. Otherwise: ensure generation `gen-1` exists (recursive call), then `closeGeneration(gen - 1)` (see `06`) which evolves and writes `gen:{gen}:sig`. Return it.
+
+This lazy path means the game works even if the scheduler never fired.
+
+### Storing a forgery (`forgeries.ts`)
+
+```ts
+export async function storeForgery(rec: ForgeRecord): Promise<void>
+```
+1. `set forge:{id}` JSON.
+2. `hSet forge:{id}:stats { shown: "0", caught: "0" }`.
+3. `zAdd gen:{gen}:forgeries { member: id, score: 0 }`.
+4. If human: `hSet gen:{gen}:humans { [id]: "1" }`.
+
+### Picking a forgery for a judge (`forgeries.ts`)
+
+```ts
+export async function pickForgery(gen: number, uid: string, nestNo: number): Promise<ForgeRecord | null>
+```
+1. `zRange gen:{gen}:forgeries 0 29` (30 least inspected). 
+2. Load the player's `seen` hash.
+3. Filter out ids in `seen` and the player's own `h-{gen}-{uid}`.
+4. If `nestNo === 1`: from the remaining, prefer bot forgeries with the lowest `botSkill` (easy first nest). Fetch up to 10 records to compare.
+5. Otherwise: choose uniformly at random from the remaining (seeded with `Math.random()` is fine here, it is a fresh pick).
+6. If none remain, widen to `zRange 0 99`. If still none return `null` and the route returns 409 "No more nests to inspect".
+
+### Recording a judgment (`rounds.ts`)
+
+On answer, in this order:
+1. `incrBy round:{rid}:answered 1` must be `1`, else return 409.
+2. `hIncrBy forge:{fid}:stats shown 1`; if caught `hIncrBy ... caught 1`.
+3. `zIncrBy gen:{gen}:forgeries 1 fid`.
+4. `hSet gen:{gen}:u:{uid}:seen { [fid]: "1" }`.
+5. `incrBy gen:{gen}:u:{uid}:judged 1`; if caught `incrBy ...:caught 1`.
+6. Player profile: `hIncrBy user:{uid}:profile judged 1` (+ `caught` if caught).
+7. If the forgery has a human author: `hIncrBy user:{author}:profile mineShown 1` (+ `mineFooled` if the judge was fooled).
+8. Delete the open-round pointer: `set gen:{gen}:u:{uid}:open ""`.
+
+### Streak update (`profile.ts`) when a player lays their egg
+
+```ts
+export async function completeDay(uid: string, gen: number, archive: boolean): Promise<{ streak: number }>
+```
+- Read `lastGen` and `streak`.
+- If `archive` is true: change nothing, return the current streak.
+- If `lastGen === gen`: no change.
+- If `lastGen === gen - 1`: `streak += 1`.
+- Else `streak = 1`.
+- Set `lastGen = gen`, `days += 1` (only when `lastGen !== gen` before the update), `forged += 1`.
+
+## Size limits (sanity)
+
+An egg JSON is about 400 to 900 bytes. 500 forgeries per generation is under 0.5 MB. No cleanup job is needed for a hackathon.

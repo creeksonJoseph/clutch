@@ -1,0 +1,16 @@
+:root {
+  --paper: #F3EAD8;
+  --paper-2: #E8DCC3;
+  --ink: #1E1B16;
+  --ink-soft: #4A4338;
+  --straw: #C9A66B;
+  --straw-dark: #7A5A24;
+  --nest: #5B4528;
+  --moss: #34502F;
+  --rust: #A83A24;
+  --radius: 14px;
+  --gap: 12px;
+  --shadow: 0 2px 0 rgba(30, 27, 22, 0.18);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-ui: 'DM Sans', system-ui, sans-serif;
+}

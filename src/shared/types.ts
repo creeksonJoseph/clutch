@@ -1,0 +1,99 @@
+export type ErrorResponse = { status: 'error'; message: string };
+
+export type Progress = {
+  judged: number;
+  caught: number;
+  forged: boolean;
+  nextNest: number | null;
+};
+
+export type MyEgg = {
+  egg: unknown;
+  shown: number;
+  fooled: number;
+};
+
+export type HistoryItem = {
+  gen: number;
+  catchRate: number;
+  note: string;
+  simulated: boolean;
+};
+
+export type Tier = 'Hatchling' | 'Nestling' | 'Drongo' | 'Cuckoo Finch' | 'Master Mimic';
+
+export type InitResponse = {
+  gen: number;
+  currentGen: number;
+  archive: boolean;
+  loggedIn: boolean;
+  username: string | null;
+  clutch: unknown[];
+  note: string;
+  progress: Progress;
+  myEgg: MyEgg | null;
+  streak: number;
+  tier: Tier;
+  history: HistoryItem[];
+  subreddit: string;
+  postUrl: string;
+};
+
+export type RoundResponse = {
+  roundId: string;
+  nest: number;
+  eggs: unknown[];
+};
+
+export type JudgeRequest = { roundId: string; pick: number };
+
+export type JudgeResponse = {
+  correctIndex: number;
+  caught: boolean;
+  tell: { trait: string; text: string } | null;
+  forger: { name: string | null; isBot: boolean };
+  forgeryStats: { shown: number; caught: number };
+  progress: Progress;
+};
+
+export type ForgeRequest = { egg: unknown };
+
+export type ForgeResponse = {
+  myEgg: MyEgg;
+  progress: Progress;
+  streak: number;
+  tier: Tier;
+};
+
+export type ResultsResponse = {
+  myEgg: MyEgg | null;
+  progress: Progress;
+  streak: number;
+  tier: Tier;
+  generation: { forgeries: number; judgments: number; catchRate: number };
+  board: { name: string; foolRate: number; shown: number }[];
+};
+
+export type ForgeRecord = {
+  id: string;
+  gen: number;
+  authorId: string | null;
+  authorName: string | null;
+  isBot: boolean;
+  botSkill: number | null;
+  egg: unknown;
+  createdAt: number;
+  lateArchive: boolean;
+};
+
+export type EvolutionInput = { egg: unknown; shown: number; caught: number };
+
+export type GenSummary = {
+  gen: number;
+  forgeries: number;
+  judgments: number;
+  catchRate: number;
+  note: string;
+  tells: string[];
+  simulated: boolean;
+};
