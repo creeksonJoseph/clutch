@@ -1,6 +1,6 @@
 import { mulberry32 } from '../../shared/rng';
 import type { Egg } from '../../shared/genome';
-import React from 'react';
+import React, { useId } from 'react';
 
 type EggSvgProps = {
   egg: Egg;
@@ -27,6 +27,7 @@ function quadraticMidpoints(pts: [number, number][]): string {
 }
 
 export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgProps) {
+  const uid = useId().replace(/:/g, '');
   const ringCount = Math.round(egg.ringStrength / 6);
   const ringRng = mulberry32(egg.speckleSeed ^ 0x9e3779b9);
   const speckleRng = mulberry32(egg.speckleSeed);
@@ -73,7 +74,7 @@ export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgPro
   const outlineOpacity = state === 'picked' ? 1 : 0.35;
   const outlineColor = state === 'picked' ? 'var(--rust)' : 'var(--ink)';
 
-  const transform = `scale(${scale}) rotate(${tilt})`;
+  const transform = `scale(${scale}) rotate(${tilt}deg)`;
 
   return (
     <svg
@@ -83,28 +84,28 @@ export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgPro
       role="img"
       aria-label={label ?? `Egg`}
       className={state === 'ejected' ? 'animate-eject' : undefined}
-      style={{ transform, transformOrigin: '100 130' }}
+      style={{ transform, transformOrigin: '50% 50%' }}
     >
       <defs>
-        <clipPath id={`egg-clip-${egg.speckleSeed}`}>
+        <clipPath id={`egg-clip-${uid}`}>
           <path d={EGG_PATH} />
         </clipPath>
-        <radialGradient id="shade-light" cx="35%" cy="25%" r="60%">
+        <radialGradient id={`shade-light-${uid}`} cx="35%" cy="25%" r="60%">
           <stop offset="0" stopColor="white" stopOpacity={0.35} />
           <stop offset="1" stopColor="white" stopOpacity={0} />
         </radialGradient>
-        <radialGradient id="shade-dark" cx="85%" cy="85%" r="40%">
+        <radialGradient id={`shade-dark-${uid}`} cx="85%" cy="85%" r="40%">
           <stop offset="0" stopColor="black" stopOpacity={0.18} />
           <stop offset="1" stopColor="black" stopOpacity={0} />
         </radialGradient>
       </defs>
-      <g clipPath={`url(#egg-clip-${egg.speckleSeed})`}>
+      <g clipPath={`url(#egg-clip-${uid})`}>
         <path d={EGG_PATH} fill={`hsl(${egg.baseHue}, ${egg.baseSat}%, ${egg.baseLight}%)`} />
         {ringBlotches}
         {speckles}
         {scrawls}
-        <rect width="200" height="260" fill="url(#shade-light)" />
-        <rect width="200" height="260" fill="url(#shade-dark)" />
+        <rect width="200" height="260" fill={`url(#shade-light-${uid})`} />
+        <rect width="200" height="260" fill={`url(#shade-dark-${uid})`} />
       </g>
       <path d={EGG_PATH} fill="none" stroke={outlineColor} strokeWidth={outlineWidth} strokeOpacity={outlineOpacity} />
     </svg>

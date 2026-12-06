@@ -15,10 +15,18 @@ import { ResultCard } from './components/ResultCard';
 import { api } from './api';
 
 export const Game = () => {
-  const { screen, init, round, judgeResult, error, nest, startRound, judge, loadInit } = useGame();
+  const { screen, init, round, judgeResult, pick, error, nest, startRound, judge, loadInit } = useGame();
   useEffect(() => {
     void loadInit();
   }, [loadInit]);
+
+  // Start the first nest automatically. Without this the screen has no round and shows no eggs.
+  useEffect(() => {
+    if (screen === 'judging' && init && !round && !error) {
+      void startRound();
+    }
+  }, [screen, init, round, error, startRound]);
+
   if (screen === 'loading') {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen">
@@ -87,7 +95,7 @@ export const Game = () => {
             eggs={round.eggs as never[]}
             locked={!!judgeResult}
             onPick={(i) => judge(i)}
-            reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick: -1 } : null}
+            reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick } : null}
           />
           {judgeResult && (
             <div className="flex flex-col items-center gap-2">
@@ -96,22 +104,16 @@ export const Game = () => {
               </p>
               <TellHint tell={judgeResult.tell} />
               <button
-              onClick={() => {
-                void startRound();
-              }}
+                onClick={() => {
+                  // After nest 3, reload progress: the server then reports 3 judged and we move to forging.
+                  if (nest >= 3) void loadInit();
+                  else void startRound();
+                }}
                 className="bg-ink text-paper h-10 rounded px-4 cursor-pointer"
               >
                 {nest >= 3 ? 'Build your forgery' : 'Next nest'}
               </button>
             </div>
-          )}
-          {!judgeResult && (
-            <button
-              onClick={() => void startRound()}
-              className="bg-ink text-paper h-10 rounded px-4 cursor-pointer"
-            >
-              Start Nest {nest}
-            </button>
           )}
         </>
       ) : null}

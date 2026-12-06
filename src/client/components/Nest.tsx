@@ -66,7 +66,6 @@ export function Nest({ eggs, locked, onPick, reveal }: NestProps) {
               size={96}
               state={state as 'idle' | 'picked' | 'fake' | 'ejected'}
               label={`Egg ${i + 1} of 5`}
-              tilt={pos.tilt}
             />
           </button>
         );

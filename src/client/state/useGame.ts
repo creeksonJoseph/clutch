@@ -17,6 +17,7 @@ export function useGame() {
   const [results, setResults] = useState<ResultsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nest, setNest] = useState<number>(1);
+  const [pick, setPick] = useState<number>(-1);
 
   const loadInit = useCallback(async () => {
     try {
@@ -43,6 +44,7 @@ export function useGame() {
       const data = await api.round();
       setRound(data);
       setJudgeResult(null);
+      setPick(-1);
       setNest(data.nest);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start round');
@@ -50,16 +52,13 @@ export function useGame() {
   }, [init]);
 
   const judge = useCallback(
-    async (pick: number) => {
+    async (index: number) => {
       if (!round || !init) return;
       try {
         setError(null);
-        const data = await api.judge({ roundId: round.roundId, pick });
+        setPick(index);
+        const data = await api.judge({ roundId: round.roundId, pick: index });
         setJudgeResult(data);
-        const nextJudged = init.progress.judged + 1;
-        if (nextJudged >= 3) {
-          setScreen('forging');
-        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Judge failed');
       }
@@ -100,6 +99,7 @@ export function useGame() {
     setRound,
     judgeResult,
     setJudgeResult,
+    pick,
     results,
     error,
     setError,
