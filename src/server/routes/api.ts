@@ -16,7 +16,7 @@ import { pickForgery } from '../core/forgeries';
 import { recordJudgment } from '../core/rounds';
 import { completeDay } from '../core/profile';
 import { validateEgg, type Egg } from '../../shared/genome';
-import { hostEgg } from '../../shared/signature';
+import { hostClutch, hostEgg } from '../../shared/signature';
 import { mulberry32, hashString } from '../../shared/rng';
 import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
 import { tellText, computeTier } from '../../shared/copy';
@@ -43,7 +43,7 @@ api.get('/init', async (c) => {
     const gen = genRaw ? parseInt(genRaw, 10) : currentGen;
 
     const sig = await getOrCreateSignature(gen);
-    const clutch = hostEgg(sig, hashString(`clutch:${sig.gen}:0`));
+    const clutch = hostClutch(sig);
 
     const loggedIn = !!userId;
     let progress: Progress = { judged: 0, caught: 0, forged: false, nextNest: 1 };
@@ -116,7 +116,7 @@ api.get('/init', async (c) => {
       archive: gen < currentGen,
       loggedIn,
       username: loggedIn ? (await reddit.getCurrentUsername()) ?? null : null,
-      clutch: [clutch],
+      clutch,
       note: sig.note,
       progress,
       myEgg,
