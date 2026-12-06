@@ -1,1 +1,16 @@
 @import 'tailwindcss';
+
+@theme {
+  --color-paper: #f3ead8;
+  --color-paper-2: #e8dcc3;
+  --color-ink: #1e1b16;
+  --color-ink-soft: #4a4338;
+  --color-straw: #c9a66b;
+  --color-straw-dark: #7a5a24;
+  --color-nest: #5b4528;
+  --color-moss: #34502f;
+  --color-rust: #a83a24;
+  --radius-radius: 14px;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-ui: 'DM Sans', system-ui, sans-serif;
+}
