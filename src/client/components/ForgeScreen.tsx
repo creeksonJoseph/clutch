@@ -31,6 +31,8 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
   });
   const [strokes, setStrokes] = useState<[number, number][][]>([]);
   const [laying, setLaying] = useState(false);
+  const eggSize = 140;
+  const maxStrokes = 4;
 
   const layEgg = async () => {
     setLaying(true);
@@ -67,8 +69,33 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
         <Clutch eggs={clutch} size={48} />
       </div>
 
-      <div className="flex items-center justify-center h-[180px]">
-        <EggSvg egg={egg} size={140} label="Your forgery" />
+      <div className="flex items-center justify-center" style={{ height: '40dvh', width: '100%' }}>
+          <div
+            className="relative"
+            style={{ width: eggSize, height: eggSize, position: 'relative' }}
+          >
+            <div style={{ pointerEvents: 'none' }}>
+              <EggSvg egg={egg} size={eggSize} label="Your forgery" />
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: eggSize,
+                height: eggSize,
+                touchAction: 'none',
+              }}
+            >
+              <ScrawlPad
+                strokes={strokes}
+                onChange={setStrokes}
+                maxStrokes={maxStrokes}
+                size={eggSize}
+                egg={egg}
+              />
+            </div>
+          </div>
       </div>
 
       <div className="flex gap-2">
@@ -143,7 +170,10 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
           </div>
         )}
         {tab === 'scrawl' && (
-          <ScrawlPad strokes={strokes} onChange={setStrokes} maxStrokes={4} />
+          <div className="space-y-2">
+            <p className="text-xs text-ink-soft">Draw on the egg with your finger</p>
+            <span className="text-xs text-straw-dark">{strokes.length} of {maxStrokes} lines</span>
+          </div>
         )}
       </div>
 
