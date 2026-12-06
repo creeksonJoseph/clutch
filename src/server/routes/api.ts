@@ -1,93 +1,297 @@
 import { Hono } from 'hono';
 import { context, redis, reddit } from '@devvit/web/server';
 import type {
-  DecrementResponse,
-  IncrementResponse,
   InitResponse,
-} from '../../shared/api';
+  RoundResponse,
+  JudgeRequest,
+  JudgeResponse,
+  Progress,
+  Tier,
+} from '../../shared/types';
+import { getOrCreateSignature } from '../core/generation';
+import { pickForgery } from '../core/forgeries';
+import { recordJudgment } from '../core/rounds';
+import { hostEgg } from '../../shared/signature';
+import type { Egg } from '../../shared/genome';
+import { mulberry32, hashString } from '../../shared/rng';
+import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
+import { tellText, computeTier } from '../../shared/copy';
 
-type ErrorResponse = {
-  status: 'error';
-  message: string;
-};
+type ErrorBody = { status: 'error'; message: string };
+
+function errResp(message: string): ErrorBody {
+  return { status: 'error', message };
+}
 
 export const api = new Hono();
 
 api.get('/init', async (c) => {
-  const { postId } = context;
+  const { postId, userId, subredditName } = context;
 
   if (!postId) {
-    console.error('API Init Error: postId not found in devvit context');
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required but missing from context',
-      },
-      400
-    );
+    return c.json<ErrorBody>(errResp('postId is required but missing from context'), 400);
   }
 
   try {
-    const [count, username] = await Promise.all([
-      redis.get('count'),
-      reddit.getCurrentUsername(),
-    ]);
+    const genRaw = await redis.get(`post:${postId}:gen`);
+    const currentGenRaw = await redis.get('latest:gen');
+    const currentGen = currentGenRaw ? parseInt(currentGenRaw, 10) : 0;
+    const gen = genRaw ? parseInt(genRaw, 10) : currentGen;
 
-    return c.json<InitResponse>({
-      type: 'init',
-      postId: postId,
-      count: count ? parseInt(count) : 0,
-      username: username ?? 'anonymous',
-    });
-  } catch (error) {
-    console.error(`API Init Error for post ${postId}:`, error);
-    let errorMessage = 'Unknown error during initialization';
-    if (error instanceof Error) {
-      errorMessage = `Initialization failed: ${error.message}`;
+    const sig = await getOrCreateSignature(gen);
+    const clutch = hostEgg(sig, hashString(`clutch:${sig.gen}:0`));
+
+    const loggedIn = !!userId;
+    let progress: Progress = { judged: 0, caught: 0, forged: false, nextNest: 1 };
+    let myEgg: { egg: unknown; shown: number; fooled: number } | null = null;
+    let streak = 0;
+    let tier: Tier = 'Hatchling';
+
+    if (loggedIn && userId) {
+      const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
+      const caughtRaw = await redis.get(`gen:${gen}:u:${userId}:caught`);
+      const forgeIdRaw = await redis.get(`gen:${gen}:u:${userId}:forgeId`);
+      const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
+      const caught = caughtRaw ? parseInt(caughtRaw, 10) : 0;
+      const forged = !!forgeIdRaw;
+      progress = { judged, caught, forged, nextNest: judged >= 3 ? null : judged + 1 };
+
+      const profile = await redis.hGetAll(`user:${userId}:profile`);
+      const days = parseInt(profile.days ?? '0', 10);
+      const judgedLifetime = parseInt(profile.judged ?? '0', 10);
+      const caughtLifetime = parseInt(profile.caught ?? '0', 10);
+      const mineShown = parseInt(profile.mineShown ?? '0', 10);
+      const mineFooled = parseInt(profile.mineFooled ?? '0', 10);
+      streak = parseInt(profile.streak ?? '0', 10);
+      tier = computeTier(
+        days,
+        judgedLifetime > 0 ? caughtLifetime / judgedLifetime : 0.5,
+        mineShown > 0 ? mineFooled / mineShown : 0.5
+      );
+
+      if (forgeIdRaw) {
+        const stats = await redis.hGetAll(`forge:${forgeIdRaw}:stats`);
+        const eggRaw = await redis.get(`forge:${forgeIdRaw}`);
+        myEgg = {
+          egg: eggRaw ? JSON.parse(eggRaw) : {},
+          shown: parseInt(stats.shown ?? '0', 10),
+          fooled: parseInt(stats.shown ?? '0', 10) - parseInt(stats.caught ?? '0', 10),
+        };
+      }
     }
-    return c.json<ErrorResponse>(
-      { status: 'error', message: errorMessage },
+
+    let postUrl = `https://www.reddit.com/comments/${postId.replace('t3_', '')}`;
+    try {
+      const post = await reddit.getPostById(postId);
+      postUrl = `https://www.reddit.com${post.permalink}`;
+    } catch {
+      // ignore
+    }
+
+    const historyRaw = await redis.get('latest:gen');
+    const history: { gen: number; catchRate: number; note: string; simulated: boolean }[] = [];
+    if (historyRaw) {
+      const latest = parseInt(historyRaw, 10);
+      for (let g = Math.max(0, latest - 7); g <= latest; g++) {
+        const summaryRaw = await redis.get(`gen:${g}:summary`);
+        if (summaryRaw) {
+          const summary = JSON.parse(summaryRaw);
+          history.push({
+            gen: summary.gen,
+            catchRate: summary.catchRate,
+            note: summary.note,
+            simulated: summary.simulated,
+          });
+        }
+      }
+    }
+
+    const response: InitResponse = {
+      gen,
+      currentGen,
+      archive: gen < currentGen,
+      loggedIn,
+      username: loggedIn ? (await reddit.getCurrentUsername()) ?? null : null,
+      clutch: [clutch],
+      note: sig.note,
+      progress,
+      myEgg,
+      streak,
+      tier,
+      history,
+      subreddit: subredditName,
+      postUrl,
+    };
+
+    return c.json<InitResponse>(response, 200);
+  } catch (err) {
+    console.error(`API Init Error for post ${postId}:`, err);
+    return c.json<ErrorBody>(
+      errResp(err instanceof Error ? err.message : 'Unknown error during initialization'),
       400
     );
   }
 });
 
-api.post('/increment', async (c) => {
-  const { postId } = context;
+api.get('/round', async (c) => {
+  const { postId, userId } = context;
+
+  if (!userId) {
+    return c.json<ErrorBody>(errResp('Not logged in'), 401);
+  }
+
   if (!postId) {
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required',
-      },
+    return c.json<ErrorBody>(errResp('postId is required'), 400);
+  }
+
+  try {
+    const genRaw = await redis.get(`post:${postId}:gen`);
+    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+
+    const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
+    const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
+
+    if (judged >= 3) {
+      return c.json<ErrorBody>(errResp('All three nests are done'), 409);
+    }
+
+    const openRaw = await redis.get(`gen:${gen}:u:${userId}:open`);
+    if (openRaw) {
+      const roundRaw = await redis.get(`round:${openRaw}`);
+      if (roundRaw) {
+        const round = JSON.parse(roundRaw);
+        const answeredRaw = await redis.get(`round:${openRaw}:answered`);
+        if (!answeredRaw || parseInt(answeredRaw, 10) !== 1) {
+          const sig = await getOrCreateSignature(gen);
+          const eggs = [hostEgg(sig, hashString(`${openRaw}:h:0`))];
+          return c.json<RoundResponse>({
+            roundId: openRaw,
+            nest: round.n,
+            eggs,
+          }, 200);
+        }
+      }
+    }
+
+    const nestNo = judged + 1;
+    const forgeRecord = await pickForgery(gen, userId, nestNo);
+    if (!forgeRecord) {
+      return c.json<ErrorBody>(errResp('No more nests to inspect'), 409);
+    }
+
+    const sig = await getOrCreateSignature(gen);
+    const roundId = Math.random().toString(36).slice(2, 14);
+    const correctIndex = Math.floor(mulberry32(hashString(roundId))() * 5);
+
+    const hostEggs = [0, 1, 2, 3].map((i) => hostEgg(sig, hashString(`${roundId}:h:${i}`)));
+    const eggs = [...hostEggs];
+    eggs.splice(correctIndex, 0, forgeRecord.egg as Egg);
+
+    await redis.set(`round:${roundId}`, JSON.stringify({
+      gen, uid: userId, forgeId: forgeRecord.id, correctIndex, n: nestNo,
+    }));
+    await redis.expire(`round:${roundId}`, 3 * 24 * 60 * 60);
+    await redis.set(`gen:${gen}:u:${userId}:open`, roundId);
+
+    return c.json<RoundResponse>({
+      roundId,
+      nest: nestNo,
+      eggs,
+    }, 200);
+  } catch (err) {
+    console.error(`API Round Error:`, err);
+    return c.json<ErrorBody>(
+      errResp(err instanceof Error ? err.message : 'Unknown error during round'),
       400
     );
   }
-
-  const count = await redis.incrBy('count', 1);
-  return c.json<IncrementResponse>({
-    count,
-    postId,
-    type: 'increment',
-  });
 });
 
-api.post('/decrement', async (c) => {
-  const { postId } = context;
+api.post('/judge', async (c) => {
+  const { postId, userId } = context;
+
+  if (!userId) {
+    return c.json<ErrorBody>(errResp('Not logged in'), 401);
+  }
+
   if (!postId) {
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required',
-      },
+    return c.json<ErrorBody>(errResp('postId is required'), 400);
+  }
+
+  try {
+    const body = await c.req.json<JudgeRequest>();
+    const { roundId, pick } = body;
+
+    if (!roundId || typeof roundId !== 'string' || roundId.length < 6 || roundId.length > 24 || !/^[a-zA-Z0-9]+$/.test(roundId)) {
+      return c.json<ErrorBody>(errResp('Bad input'), 400);
+    }
+    if (!Number.isInteger(pick) || pick < 0 || pick > 4) {
+      return c.json<ErrorBody>(errResp('Bad input'), 400);
+    }
+
+    const roundRaw = await redis.get(`round:${roundId}`);
+    if (!roundRaw) {
+      return c.json<ErrorBody>(errResp('Unknown round'), 404);
+    }
+
+    const round = JSON.parse(roundRaw);
+    if (round.uid !== userId) {
+      return c.json<ErrorBody>(errResp('Round of another user'), 403);
+    }
+
+    const answeredRaw = await redis.get(`round:${roundId}:answered`);
+    if (answeredRaw && parseInt(answeredRaw, 10) === 1) {
+      return c.json<ErrorBody>(errResp('Already answered'), 409);
+    }
+
+    const genRaw = await redis.get(`post:${postId}:gen`);
+    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+
+    const sig = await getOrCreateSignature(gen);
+    const forgeRecordRaw = await redis.get(`forge:${round.forgeId}`);
+    const forgeRecord = JSON.parse(forgeRecordRaw ?? '{}');
+
+    const caught = pick === round.correctIndex;
+
+    const { progress, forgeryStats } = await recordJudgment(
+      gen, userId, roundId, pick, round.correctIndex, round.forgeId,
+      !!forgeRecord.authorId, forgeRecord.authorId, !caught
+    );
+
+    let tell: { trait: TraitId; text: string } | null = null;
+    const eggTraits = extractTraits(forgeRecord.egg as { baseHue: number; baseSat: number; baseLight: number; speckleDensity: number; speckleSize: number; speckleDark: number; speckleSeed: number; ringStrength: number; scrawls: [number, number][][] });
+    let bestZ = 0;
+    let bestTrait: TraitId | null = null;
+    let bestDirection: 'higher' | 'lower' = 'lower';
+
+    for (const def of TRAITS) {
+      const z = zScore(def.id, eggTraits[def.id], sig.ref[def.id]);
+      if (z > bestZ) {
+        bestZ = z;
+        bestTrait = def.id;
+        bestDirection = eggTraits[def.id] > sig.ref[def.id].mean ? 'higher' : 'lower';
+      }
+    }
+
+    if (bestZ >= 1.2 && bestTrait) {
+      tell = { trait: bestTrait, text: tellText(bestTrait, bestDirection) };
+    }
+
+    const response: JudgeResponse = {
+      correctIndex: round.correctIndex,
+      caught,
+      tell,
+      forger: { name: forgeRecord.authorName, isBot: forgeRecord.isBot },
+      forgeryStats,
+      progress,
+    };
+
+    return c.json<JudgeResponse>(response, 200);
+  } catch (err) {
+    console.error(`API Judge Error:`, err);
+    return c.json<ErrorBody>(
+      errResp(err instanceof Error ? err.message : 'Unknown error during judge'),
       400
     );
   }
-
-  const count = await redis.incrBy('count', -1);
-  return c.json<DecrementResponse>({
-    count,
-    postId,
-    type: 'decrement',
-  });
 });

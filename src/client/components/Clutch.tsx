@@ -1,5 +1,5 @@
 import { EggSvg } from './EggSvg';
-import type { Egg } from '../shared/genome';
+import type { Egg } from '../../shared/genome';
 
 type ClutchProps = {
   eggs: Egg[];

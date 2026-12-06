@@ -1,5 +1,6 @@
 import { mulberry32 } from '../../shared/rng';
 import type { Egg } from '../../shared/genome';
+import React from 'react';
 
 type EggSvgProps = {
   egg: Egg;

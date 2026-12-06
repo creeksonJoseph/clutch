@@ -1,14 +1,23 @@
 import { Hono } from 'hono';
 import type { OnAppInstallRequest, TriggerResponse } from '@devvit/web/shared';
-import { context } from '@devvit/web/server';
+import { context, redis } from '@devvit/web/server';
 import { createPost } from '../core/post';
+import { getOrCreateSignature } from '../core/generation';
+import { seedBots } from '../core/bots';
+import { storeForgery } from '../core/forgeries';
 
 export const triggers = new Hono();
 
 triggers.post('/on-app-install', async (c) => {
   try {
-    const post = await createPost();
     const input = await c.req.json<OnAppInstallRequest>();
+    const genRaw = await redis.get('latest:gen');
+    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+
+    await getOrCreateSignature(gen);
+    await seedBots(gen, storeForgery);
+
+    const post = await createPost();
 
     return c.json<TriggerResponse>(
       {
@@ -18,11 +27,11 @@ triggers.post('/on-app-install', async (c) => {
       200
     );
   } catch (error) {
-    console.error(`Error creating post: ${error}`);
+    console.error(`Error on app install: ${error}`);
     return c.json<TriggerResponse>(
       {
         status: 'error',
-        message: 'Failed to create post',
+        message: 'Failed to initialize app',
       },
       400
     );

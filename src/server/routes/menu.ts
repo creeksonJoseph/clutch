@@ -26,17 +26,24 @@ menu.post('/post-create', async (c) => {
   }
 });
 
-menu.post('/example-form', async (c) => {
-  return c.json<UiResponse>(
-    {
-      showForm: {
-        name: 'exampleForm',
-        form: {
-          title: 'Example form',
-          fields: [{ name: 'message', label: 'Message', type: 'string' }],
-        },
+menu.post('/fast-forward', async (c) => {
+  try {
+    const { simulateSeason } = await import('../core/simulate');
+    await simulateSeason(5);
+
+    return c.json<UiResponse>(
+      {
+        showToast: 'Simulated season complete',
       },
-    },
-    200
-  );
+      200
+    );
+  } catch (error) {
+    console.error(`Error running fast-forward: ${error}`);
+    return c.json<UiResponse>(
+      {
+        showToast: 'Failed to run simulated season',
+      },
+      400
+    );
+  }
 });
