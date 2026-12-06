@@ -9,11 +9,12 @@ import { createRoot } from 'react-dom/client';
 import { useGame } from './state/useGame';
 import { Nest } from './components/Nest';
 import { TellHint } from './components/TellHint';
+import { ForgeScreen } from './components/ForgeScreen';
+import { ResultCard } from './components/ResultCard';
 import { api } from './api';
 
 export const Game = () => {
   const { screen, init, round, judgeResult, error, nest, startRound, judge, loadInit } = useGame();
-
   useEffect(() => {
     void loadInit();
   }, [loadInit]);
@@ -44,29 +45,26 @@ export const Game = () => {
 
   if (screen === 'forging') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-        <p className="text-2xl font-display text-ink">Forge coming next</p>
-        <button
-          onClick={() => api.init().then(() => loadInit())}
-          className="bg-ink text-paper h-10 rounded px-4 cursor-pointer"
-        >
-          Continue
-        </button>
-      </div>
+      <ForgeScreen
+        clutch={init.clutch as never[]}
+        onLaid={() => {
+          void loadInit();
+        }}
+      />
     );
   }
 
   if (screen === 'result') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-        <p className="text-2xl font-display text-ink">Result card coming next</p>
-        <button
-          onClick={() => api.init().then(() => loadInit())}
-          className="bg-ink text-paper h-10 rounded px-4 cursor-pointer"
-        >
-          Continue
-        </button>
-      </div>
+      <ResultCard
+        init={init}
+        onDiscuss={() => {
+          // TODO: navigateTo(postUrl)
+        }}
+        onJoin={() => {
+          void api.subscribe();
+        }}
+      />
     );
   }
 

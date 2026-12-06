@@ -1,13 +1,16 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
-import { context } from '@devvit/web/server';
+import { context, redis } from '@devvit/web/server';
 import { createPost } from '../core/post';
+import { latestGenKey } from '../core/keys';
 
 export const menu = new Hono();
 
 menu.post('/post-create', async (c) => {
   try {
-    const post = await createPost();
+    const latestRaw = await redis.get(latestGenKey());
+    const gen = latestRaw ? parseInt(latestRaw, 10) + 1 : 0;
+    const post = await createPost(gen);
 
     return c.json<UiResponse>(
       {

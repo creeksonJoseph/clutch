@@ -5,19 +5,20 @@ import { createPost } from '../core/post';
 import { getOrCreateSignature } from '../core/generation';
 import { seedBots } from '../core/bots';
 import { storeForgery } from '../core/forgeries';
+import { latestGenKey } from '../core/keys';
 
 export const triggers = new Hono();
 
 triggers.post('/on-app-install', async (c) => {
   try {
     const input = await c.req.json<OnAppInstallRequest>();
-    const genRaw = await redis.get('latest:gen');
+    const genRaw = await redis.get(latestGenKey());
     const gen = genRaw ? parseInt(genRaw, 10) : 0;
 
     await getOrCreateSignature(gen);
     await seedBots(gen, storeForgery);
 
-    const post = await createPost();
+    const post = await createPost(gen);
 
     return c.json<TriggerResponse>(
       {

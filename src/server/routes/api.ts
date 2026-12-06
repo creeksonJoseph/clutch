@@ -5,14 +5,18 @@ import type {
   RoundResponse,
   JudgeRequest,
   JudgeResponse,
+  ForgeRequest,
+  ForgeResponse,
+  ResultsResponse,
   Progress,
   Tier,
 } from '../../shared/types';
 import { getOrCreateSignature } from '../core/generation';
 import { pickForgery } from '../core/forgeries';
 import { recordJudgment } from '../core/rounds';
+import { completeDay } from '../core/profile';
+import { validateEgg, type Egg } from '../../shared/genome';
 import { hostEgg } from '../../shared/signature';
-import type { Egg } from '../../shared/genome';
 import { mulberry32, hashString } from '../../shared/rng';
 import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
 import { tellText, computeTier } from '../../shared/copy';
@@ -291,6 +295,195 @@ api.post('/judge', async (c) => {
     console.error(`API Judge Error:`, err);
     return c.json<ErrorBody>(
       errResp(err instanceof Error ? err.message : 'Unknown error during judge'),
+      400
+    );
+  }
+});
+
+api.post('/forge', async (c) => {
+  const { postId, userId } = context;
+
+  if (!userId) {
+    return c.json<ErrorBody>(errResp('Not logged in'), 401);
+  }
+
+  if (!postId) {
+    return c.json<ErrorBody>(errResp('postId is required'), 400);
+  }
+
+  try {
+    const genRaw = await redis.get(`post:${postId}:gen`);
+    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+
+    const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
+    const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
+
+    if (judged < 3) {
+      return c.json<ErrorBody>(errResp('Judge three nests first'), 409);
+    }
+
+    const body = await c.req.json<ForgeRequest>();
+    const egg = validateEgg(body.egg);
+    if (!egg) {
+      return c.json<ErrorBody>(errResp('That egg does not look right'), 400);
+    }
+
+    const forgeFlagRaw = await redis.get(`gen:${gen}:u:${userId}:forgeflag`);
+    if (forgeFlagRaw && parseInt(forgeFlagRaw, 10) === 1) {
+      return c.json<ErrorBody>(errResp('You already laid an egg today'), 409);
+    }
+
+    const currentGenRaw = await redis.get('latest:gen');
+    const currentGen = currentGenRaw ? parseInt(currentGenRaw, 10) : 0;
+    const archive = gen < currentGen;
+
+    const forgeId = `h-${gen}-${userId}`;
+    const record = {
+      id: forgeId,
+      gen,
+      authorId: userId,
+      authorName: null,
+      isBot: false,
+      botSkill: null,
+      egg,
+      createdAt: Date.now(),
+      lateArchive: archive,
+    };
+
+    await redis.set(`gen:${gen}:u:${userId}:forgeflag`, '1');
+    await redis.set(`gen:${gen}:u:${userId}:forgeId`, forgeId);
+
+    const { storeForgery } = await import('../core/forgeries');
+    await storeForgery(record);
+
+      const { streak } = await completeDay(userId, gen, archive);
+
+    const profile = await redis.hGetAll(`user:${userId}:profile`);
+    const days = parseInt(profile.days ?? '0', 10);
+    const judgedLifetime = parseInt(profile.judged ?? '0', 10);
+    const caughtLifetime = parseInt(profile.caught ?? '0', 10);
+    const mineShown = parseInt(profile.mineShown ?? '0', 10);
+    const mineFooled = parseInt(profile.mineFooled ?? '0', 10);
+    const tier = computeTier(
+      days,
+      judgedLifetime > 0 ? caughtLifetime / judgedLifetime : 0.5,
+      mineShown > 0 ? mineFooled / mineShown : 0.5
+    );
+
+    const myEgg = {
+      egg,
+      shown: 0,
+      fooled: 0,
+    };
+
+    const response: ForgeResponse = {
+      myEgg,
+      progress: { judged, caught: 0, forged: true, nextNest: null },
+      streak,
+      tier,
+    };
+
+    return c.json<ForgeResponse>(response, 200);
+  } catch (err) {
+    console.error(`API Forge Error:`, err);
+    return c.json<ErrorBody>(
+      errResp(err instanceof Error ? err.message : 'Unknown error during forge'),
+      400
+    );
+  }
+});
+
+api.get('/results', async (c) => {
+  const { postId, userId } = context;
+
+  if (!userId) {
+    return c.json<ErrorBody>(errResp('Not logged in'), 401);
+  }
+
+  if (!postId) {
+    return c.json<ErrorBody>(errResp('postId is required'), 400);
+  }
+
+  try {
+    const genRaw = await redis.get(`post:${postId}:gen`);
+    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+
+    const forgeIdRaw = await redis.get(`gen:${gen}:u:${userId}:forgeId`);
+    let myEgg: { egg: unknown; shown: number; fooled: number } | null = null;
+    if (forgeIdRaw) {
+      const stats = await redis.hGetAll(`forge:${forgeIdRaw}:stats`);
+      const eggRaw = await redis.get(`forge:${forgeIdRaw}`);
+      myEgg = {
+        egg: eggRaw ? JSON.parse(eggRaw) : {},
+        shown: parseInt(stats.shown ?? '0', 10),
+        fooled: parseInt(stats.shown ?? '0', 10) - parseInt(stats.caught ?? '0', 10),
+      };
+    }
+
+    const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
+    const caughtRaw = await redis.get(`gen:${gen}:u:${userId}:caught`);
+    const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
+    const caught = caughtRaw ? parseInt(caughtRaw, 10) : 0;
+    const forged = !!forgeIdRaw;
+
+    const profile = await redis.hGetAll(`user:${userId}:profile`);
+    const days = parseInt(profile.days ?? '0', 10);
+    const judgedLifetime = parseInt(profile.judged ?? '0', 10);
+    const caughtLifetime = parseInt(profile.caught ?? '0', 10);
+    const mineShown = parseInt(profile.mineShown ?? '0', 10);
+    const mineFooled = parseInt(profile.mineFooled ?? '0', 10);
+    const streak = parseInt(profile.streak ?? '0', 10);
+    const tier = computeTier(
+      days,
+      judgedLifetime > 0 ? caughtLifetime / judgedLifetime : 0.5,
+      mineShown > 0 ? mineFooled / mineShown : 0.5
+    );
+
+    const genStatsRaw = await redis.get(`gen:${gen}:summary`);
+    let generation = { forgeries: 0, judgments: 0, catchRate: 0 };
+    if (genStatsRaw) {
+      const genStats = JSON.parse(genStatsRaw);
+      generation = {
+        forgeries: genStats.forgeries,
+        judgments: genStats.judgments,
+        catchRate: genStats.catchRate,
+      };
+    }
+
+    const response: ResultsResponse = {
+      myEgg,
+      progress: { judged, caught, forged, nextNest: null },
+      streak,
+      tier,
+      generation,
+      board: [],
+    };
+
+    return c.json<ResultsResponse>(response, 200);
+  } catch (err) {
+    console.error(`API Results Error:`, err);
+    return c.json<ErrorBody>(
+      errResp(err instanceof Error ? err.message : 'Unknown error during results'),
+      400
+    );
+  }
+});
+
+api.post('/subscribe', async (c) => {
+  const { userId } = context;
+
+  if (!userId) {
+    return c.json<ErrorBody>(errResp('Not logged in'), 401);
+  }
+
+  try {
+    await reddit.subscribeToCurrentSubreddit();
+    await redis.hSet(`user:${userId}:profile`, { subPrompted: '1' });
+    return c.json({ status: 'ok' }, 200);
+  } catch (err) {
+    console.error(`API Subscribe Error:`, err);
+    return c.json<ErrorBody>(
+      errResp(err instanceof Error ? err.message : 'Subscribe failed'),
       400
     );
   }
