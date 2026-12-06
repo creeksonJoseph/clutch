@@ -1,5 +1,6 @@
 import './styles/tokens.css';
 import './styles/app.css';
+import './index.css';
 import '@fontsource/fraunces/600.css';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/600.css';
