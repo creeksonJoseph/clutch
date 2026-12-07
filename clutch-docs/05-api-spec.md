@@ -138,6 +138,7 @@ export type ResultsResponse = {
   botBoard?: { id: string; name: string; title: string; style: string; foolRate: number; shown: number; isBot: true }[];
   rivalRecords?: { id: string; name: string; title: string; style: string; encounters: number; caught: number; fooled: number; lastEncounter: number }[];
   challengeWins?: number;
+  masteryStats?: { judged: number; caught: number; mineShown: number; mineFooled: number };
 };
 ```
 
