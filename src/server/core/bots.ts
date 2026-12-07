@@ -165,3 +165,26 @@ export async function seedBots(
     }
   }
 }
+
+/**
+ * Add a fresh batch of anonymous rival eggs when a player has inspected the
+ * current pool. This keeps solo and low-traffic games playable indefinitely.
+ */
+export async function replenishBotPool(
+  gen: number,
+  sig: Signature,
+  storeForgery: (rec: ForgeRecord) => Promise<void>,
+  batchSize = 12
+): Promise<void> {
+  const end = await redis.incrBy(`gen:${gen}:wildPoolCount`, batchSize);
+  const start = end - batchSize + 1;
+
+  for (let index = start; index <= end; index++) {
+    const skill = Math.min(0.9, 0.2 + ((index * 17) % 65) / 100);
+    const record = botForgery(sig, skill, hashString(`wild-rival:${gen}:${index}`));
+    record.id = `b-${gen}-wild-${index}`;
+    record.authorId = `bot-wild-${index}`;
+    record.authorName = `Wild Cuckoo #${index}`;
+    await storeForgery(record);
+  }
+}
