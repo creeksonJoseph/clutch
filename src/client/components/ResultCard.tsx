@@ -11,7 +11,7 @@ export function ResultCard({ init }: ResultCardProps) {
   const { myEgg: initMyEgg, progress: initProgress, streak: initStreak, tier: initTier, subreddit, postUrl } = init;
   const [data, setData] = useState<ResultsResponse>({
     myEgg: initMyEgg, myEggs: initMyEgg ? [initMyEgg] : [], progress: initProgress, streak: initStreak, tier: initTier,
-    generation: { forgeries: 0, judgments: 0, catchRate: 0 }, board: [], botInspections: [], botBoard: [],
+    generation: { forgeries: 0, judgments: 0, catchRate: 0 }, board: [], botInspections: [], botBoard: [], challengeWins: 0,
   });
   const [subPrompted, setSubPrompted] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -103,6 +103,9 @@ export function ResultCard({ init }: ResultCardProps) {
         </div>
         <div className="flex items-center justify-between text-sm">
           <span className="text-ink-soft">Streak</span><span className="font-semibold">{data.streak}</span>
+        </div>
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-ink-soft">Spotlight wins</span><span className="font-semibold">{data.challengeWins ?? 0}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
           <span className="text-ink-soft">Title</span><span className="font-semibold text-rust">{data.tier}</span>
