@@ -75,7 +75,7 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 - [x] Gameplay Phase 2 (G2) implementation: The Nest is the default home, the generic top tab bar is replaced with a compact custom-icon game dock, the nest has an illustrated environment, and brood progress is visible. CI passed.
 - [x] Gameplay Phase 3 (G3): One-use close-look clue per nest, compared against the genuine host clutch, followed by a player accusation. Tests and CI passed.
 - [x] Gameplay Phase 4 (G4): Each named rival has a clutch of eggs; player-specific caught/fooled history, fresh rematch selection, familiar-rival reveal, and rivalry UI are implemented. Tests and CI passed.
-- [ ] Gameplay Phase 5 (G5): Rival Spotlight challenge, rotating by generation, with a real hidden-rival egg, a one-attempt limit, a win result, and persistent win count. Code is implemented; CI pending.
+- [x] Gameplay Phase 5 (G5): Rival Spotlight challenge rotates by generation, selects a real hidden-rival egg, allows one attempt, reports the outcome, and tracks wins. Tests and CI passed.
 - [ ] Gameplay Phase 6: Connect evolution to visible changes in host eggs and actual future difficulty.
 - [ ] Gameplay Phase 7: Add skill-based mastery milestones and achievements.
 - [ ] Gameplay Phase 8: Cohesive visual polish, motion, accessibility, and full journey verification.
@@ -93,6 +93,7 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 | Gameplay G2 game shell and illustrated nest | `d5557b1` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47928515348) |
 | Gameplay G3 one-look investigation and clue tests | `1eb40c3` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47929074810) |
 | Gameplay G4 rival identities, rematches, and personal records | `e63f6f4` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47930137964) |
+| Gameplay G5 Rival Spotlight challenge | `ea75fa2` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47930970089) |
 
 The earlier lint failures came from a synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
