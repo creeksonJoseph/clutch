@@ -133,7 +133,7 @@ The existing implementation already provides:
 - personal egg results, a human Hall, a separate rival board, and an evolution view,
 - an animated cuckoo guide and clearer screen instructions.
 
-The current server still enforces three investigations and one forgery per user per generation. Repeatable play, additional forging opportunities, richer investigation, event modes, player rematches, mastery achievements, and a more immersive visual world are target work, not completed features.
+The current branch implements repeatable three-investigation brood cycles, one forgery per cycle, multiple unique eggs per player, rival-pool replenishment, and player-level Hall aggregation. CI and Reddit playtesting are still required. Event modes, player rematches, mastery achievements, deeper investigation tools, and a more immersive visual world remain target work.
 
 ## Out of scope for the current redesign
 
