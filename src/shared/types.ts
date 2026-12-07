@@ -5,12 +5,16 @@ export type Progress = {
   caught: number;
   forged: boolean;
   nextNest: number | null;
+  cycle?: number;
+  cycleJudged?: number;
 };
 
 export type MyEgg = {
+  id?: string;
   egg: unknown;
   shown: number;
   fooled: number;
+  createdAt?: number;
 };
 
 export type HistoryItem = {
@@ -83,6 +87,7 @@ export type BotRival = {
 
 export type ResultsResponse = {
   myEgg: MyEgg | null;
+  myEggs?: MyEgg[];
   progress: Progress;
   streak: number;
   tier: Tier;
