@@ -43,19 +43,37 @@ export const Game = () => {
   const activeDestination = destination;
   const navigate = (next: Destination) => setDestination(next);
   const header = (
-    <>
-      <header className="flex justify-between items-center">
-        <h1 className="text-xl font-display font-semibold text-ink">Clutch</h1>
-        <div className="flex items-center gap-2"><span className="text-sm text-ink-soft">Gen {init.gen}</span>{init.archive && <span className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">Archive</span>}</div>
-      </header>
-      <nav className="journey-nav" aria-label="Game sections">
-        {([
-          ['nest', 'The Nest'], ['egg', 'Your Egg'], ['hall', 'Hall'], ['evolution', 'Evolution'],
-        ] as [Destination, string][]).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => navigate(id)} aria-current={activeDestination === id ? 'page' : undefined} className={activeDestination === id ? 'journey-nav-item active' : 'journey-nav-item'}>{label}</button>
-        ))}
-      </nav>
-    </>
+    <header className="game-topbar">
+      <div className="game-brand">
+        <span className="game-mark" aria-hidden="true">✦</span>
+        <h1>Clutch</h1>
+      </div>
+      <div className="game-world-meta">
+        <span className="game-generation">GEN {init.gen}</span>
+        {init.archive && <span className="archive-pill">Archive</span>}
+      </div>
+    </header>
+  );
+  const dock = (
+    <nav className="game-dock" aria-label="Game sections">
+      {([
+        ['nest', '🪺', 'Nest'],
+        ['egg', '🥚', 'Your Egg'],
+        ['hall', '🏆', 'Hall'],
+        ['evolution', '🌿', 'Species'],
+      ] as [Destination, string, string][]).map(([id, symbol, label]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => navigate(id)}
+          aria-current={activeDestination === id ? 'page' : undefined}
+          className={activeDestination === id ? 'game-dock-item active' : 'game-dock-item'}
+        >
+          <span className="game-dock-icon" aria-hidden="true">{symbol}</span>
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
   );
 
   let content;
@@ -72,8 +90,18 @@ export const Game = () => {
     content = (
       <div className="flex flex-col items-center gap-2">
         <CuckooMascot mood={judgeResult ? (caught ? 'happy' : 'thinking') : 'worried'} />
-        <p className="text-xl font-display font-semibold text-ink text-center mt-2">Look closely. Which egg is fake?</p>
-        <p className="text-sm text-ink-soft text-center">Brood {(init.progress.cycle ?? 0) + 1} · Nest {nest} of 3</p>
+        <p className="text-xl font-display font-semibold text-ink text-center mt-2">Find the egg that doesn't belong.</p>
+        <div className="brood-progress" aria-label={`Brood ${(init.progress.cycle ?? 0) + 1}, nest ${nest} of 3`}>
+          <div className="brood-progress-steps">
+            {Array.from({ length: 3 }, (_, index) => {
+              const completedSteps = judgeResult
+                ? (judgeResult.progress.cycleJudged ?? nest)
+                : Math.max(0, nest - 1);
+              return <span key={index} className={index < completedSteps ? 'brood-step complete' : index === nest - 1 ? 'brood-step current' : 'brood-step'} />;
+            })}
+          </div>
+          <p>Brood {(init.progress.cycle ?? 0) + 1} <span aria-hidden="true">·</span> Nest {nest} of 3</p>
+        </div>
         {round && <>
           <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} locked={!!judgeResult || judging} onPick={(i) => judge(i)} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
           {judgeResult && <div className="flex flex-col items-center gap-2 mt-4">
@@ -87,7 +115,7 @@ export const Game = () => {
     );
   }
 
-  return <div className="height-grid flex flex-col gap-3">{header}<main className="flex-1 overflow-auto py-2">{content}</main></div>;
+  return <div className="height-grid game-shell">{header}<main className="game-main overflow-auto py-2">{content}</main>{dock}</div>;
 };
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Game /></StrictMode>);
