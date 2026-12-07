@@ -101,6 +101,18 @@ describe('every route agrees on the generation (regression for the /api/round 40
   });
 });
 
+describe('species evolution data', () => {
+  it('returns genuine clutches from the current and previous generations', async () => {
+    const post = await openGeneration(1);
+    const init = await call('alice', post, 'GET', '/api/init');
+
+    expect(init.status).toBe(200);
+    expect(init.json.clutch).toHaveLength(4);
+    expect(init.json.previousClutch).toHaveLength(4);
+    expect(Array.isArray(init.json.evolutionChanges)).toBe(true);
+  });
+});
+
 describe('rounds', () => {
   it('resuming an open nest returns the same 5 eggs', async () => {
     const post = await openGeneration(0);
