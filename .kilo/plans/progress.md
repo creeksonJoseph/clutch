@@ -71,3 +71,13 @@ The CI runner installed `@devvit/web`, `@devvit/reddit`, and `devvit` at version
 - Search source, UI, comments, and docs for em dashes and unintended console logging.
 - Confirm no unused evolution stub or unused constants remain.
 - Do not run `npm run dev`, `devvit playtest`, `devvit upload`, `npm run deploy`, or `devvit publish` in this workflow.
+
+
+## Visual cleanup: strip back gameplay UI
+
+- Branch: `design/strip-back-game-ui`.
+- Removed decorative card borders, tinted backgrounds, rounded containers, and repeated row dividers from the Hall, evolution, Your Egg, mastery, and statistics views.
+- Simplified the bottom dock and legacy journey navigation to use a restrained active underline instead of filled navigation containers.
+- Kept visual treatments that communicate gameplay or identity: the nest scene, egg artwork, rival portraits, compact primary actions, and the cuckoo speech bubble.
+- Simplified forge reference area, feature tabs, drawing controls, and Spotlight presentation without changing gameplay state or API behavior.
+- No deploy, upload, or playtest performed. Automated checks are pending CI.
