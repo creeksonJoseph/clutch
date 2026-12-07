@@ -31,6 +31,9 @@ export function useGame() {
       setError(null);
       const data = await api.init();
       setInit(data);
+      setRound(null);
+      setJudgeResult(null);
+      setPick(-1);
       const cycleJudged = data.progress.cycleJudged ?? data.progress.judged;
       if (cycleJudged >= 3) {
         setScreen('forging');
