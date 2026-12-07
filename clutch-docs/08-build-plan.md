@@ -174,7 +174,7 @@ The original M0-M9 checklist describes the initial daily-game implementation. It
 | Phase | Scope | Acceptance outcome |
 |---|---|---|
 | G0 | Repeatable session and data-model design | Documented Redis keys, session cadence, forgery ownership, ranking aggregation, anti-repeat rules, and migration compatibility before changing routes. |
-| G1 | Repeatable investigation and forging | A player can continue investigating after the introductory three and earn further forging opportunities. Returning to the post does not reset or duplicate progress. |
+| G1 | Repeatable investigation and forging | Implemented on this branch: three investigations per brood, one new egg per brood, unique multi-egg storage, no-repeat pool replenishment, and player-level Hall aggregation. CI and Reddit playtesting are still pending. |
 | G2 | Nest as game home | The Nest always offers a meaningful next action. No completed-day dead end or forced landing on a statistics page. |
 | G3 | Investigation and reveal quality | Egg selection, reveal, character reaction, and tell feedback form one satisfying interaction. |
 | G4 | Rivals and rematches | Rival tendencies are learnable; human rematches and records only appear when supported by real encounters. |
@@ -182,6 +182,12 @@ The original M0-M9 checklist describes the initial daily-game implementation. It
 | G6 | Living evolution | Community outcomes change future host signatures in ways players can see and respond to. |
 | G7 | Skill mastery | Titles and achievements reward demonstrated detection and deception skill. |
 | G8 | Visual identity and polish | Cohesive nest environment, expressive characters, tactile egg interactions, subtle motion, responsive layouts, and accessibility review. |
+
+### G1 implementation checkpoint
+
+The current branch adds brood counters while preserving generation-wide `judged` and `caught` totals. Each successful forge advances the player into the next brood, creates a unique egg record, and leaves previous eggs and stats intact. The unseen pool is replenished with 12 fresh wild-cuckoo eggs when needed. The human Hall aggregates multiple eggs by author. Existing users are lazily migrated from the original one-brood state.
+
+The client returns to The Nest after forging, clears the previous reveal, and presents the next brood immediately. Your Egg shows the latest forgery and a bounded history of previous eggs.
 
 ### Definition of done for the repeatable loop
 
