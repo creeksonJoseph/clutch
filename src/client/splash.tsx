@@ -66,12 +66,13 @@ export const Splash = () => {
     return () => { mounted = false; };
   }, []);
 
+  const cycleJudged = init?.progress.cycleJudged ?? init?.progress.judged ?? 0;
   const buttonLabel = !init?.loggedIn
     ? 'Log in to play'
-    : init.progress.forged
-      ? 'See your egg'
-      : init.progress.judged >= 3
-        ? 'Create your egg'
+    : cycleJudged >= 3
+      ? 'Forge your egg'
+      : init.progress.forged
+        ? 'Continue playing'
         : 'Play';
 
   if (loading) {
@@ -108,10 +109,10 @@ export const Splash = () => {
       </div>
       <h1 className="text-4xl font-display font-semibold text-center text-ink">Clutch</h1>
       <p className="text-sm text-center text-ink-soft">
-        {init.progress.forged
-          ? "Your egg is out in the wild. See how it's doing."
-          : init.progress.judged >= 3
-            ? "You found today's fakes. Now create an egg of your own."
+        {cycleJudged >= 3
+          ? "Your next forgery is ready. Study the hosts and fool the flock."
+          : init.progress.forged
+            ? "Your egg is out in the wild. There's another nest to investigate."
             : "Find the egg that doesn't belong."}
       </p>
       <div className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">
