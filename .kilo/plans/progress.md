@@ -16,10 +16,10 @@
 - T1 to T8 implementation is present on main.
 - T9: PR #14 adds the missing splash loading and retryable error states. Corrected CI passed all four checks.
 - T10: PR #13 adds the Hall of Forgers leaderboard, ranks every human forgery, and no longer caps processing at the first 100 records. Corrected CI passed all four checks.
-- T11: PR #17 adds the sticky daily discussion comment. Installed `@devvit/web` 0.15.6 declarations were inspected in CI. Its implementation passed all four checks before stacking; the latest T10-based commit is running CI.
-- T12: PR #18 updates lifetime profile counters and syncs user flair only when a tier changes. It handles both the judge and the human forger. Its implementation passed all four checks before stacking; the latest T11-based commit is running CI.
+- T11: PR #17 adds the sticky daily discussion comment. Installed `@devvit/web` 0.15.6 declarations were inspected in CI. Its implementation passed all four checks before stacking; the latest T10-based commit passed all four checks.
+- T12: PR #18 updates lifetime profile counters and syncs user flair only when a tier changes. It handles both the judge and the human forger. Its implementation passed all four checks before stacking; the latest T11-based commit passed all four checks.
 - T13: PR #15 adds deterministic evolution and bot behavior tests. The first full Vitest run exposed weak judge-skill separation. Bot judge scoring now normalizes deviations by trait spread, and the test compares identical seeded trials. Corrected CI passed all four checks.
-- T14: PR #16 removes dead code and completes the documentation audit. Its cleanup passed all four checks before stacking; the latest T13-based commit is running CI. The final cleanup and handoff commit passed all four CI checks.
+- T14: PR #16 removes dead code and completes the documentation audit. Its cleanup passed all four checks before stacking; the latest T13-based commit passed all four checks. The final cleanup and handoff commit passed all four CI checks.
 
 ## PR merge order
 
