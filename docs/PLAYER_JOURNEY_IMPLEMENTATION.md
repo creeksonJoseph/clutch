@@ -22,7 +22,7 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 ## Information architecture and results phases
 - [x] IA Phase 0: Audit existing navigation, daily completion rules, result data, Hall ranking data, and evolution presentation.
 - [x] IA Phase 1: Clarify completed-day and pre-forgery splash states. Do not imply a completed player can replay the same daily nests.
-- [ ] IA Phase 2: Separate personal egg performance from daily investigation progress and clarify the limited rival-verdict feed.
+- [x] IA Phase 2: Separate personal egg performance from daily investigation progress and clarify the limited rival-verdict feed.
 - [ ] IA Phase 3: Make the Hall a dedicated community destination with its own human rankings and a separate rivals section.
 - [ ] IA Phase 4: Keep Evolution focused on generation changes, not rival rankings.
 - [ ] IA Phase 5: Final responsive review, documentation, and CI verification.
@@ -31,6 +31,7 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 | Checkpoint | Commit | GitHub Actions |
 |---|---|---|
 | Previous final player journey | `a1c387b` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47857413277) |
-| IA Phase 1 | Pending | Pending |
+| IA Phase 1 | `a8ed692` | [Pending](https://github.com/creeksonJoseph/clutch/actions/runs/47861936717) |
+| IA Phase 2 | Pending | Pending |
 
 The implementation remains in draft PR #19. It has not been merged or deployed.
