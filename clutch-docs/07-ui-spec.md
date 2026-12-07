@@ -61,7 +61,7 @@ Must make sense in two seconds. Height is set by the template's inline post; des
 
 Top area: the small cuckoo guide, one instruction line `Find the egg that doesn't belong.`, and a three-step brood progress indicator. Show the current brood and nest number.
 
-Center: `Nest.tsx`, an illustrated nest scene with five eggs placed at `(22, 38) (50, 30) (78, 38) (36, 68) (64, 68)`. Each egg gets a fixed tilt from its index. The nest bowl is an SVG ellipse with straw strokes; the scene uses restrained natural shading and foliage details.
+Center: `Nest.tsx`, an illustrated nest scene with five eggs placed at `(22, 38) (50, 30) (78, 38) (36, 68) (64, 68)`. Each egg gets a fixed tilt from its index. The nest bowl is an SVG ellipse with straw strokes; the scene uses restrained natural shading and foliage details. Egg selection has a slight lift and scale response, with a clear selected state. Reduced-motion settings remove the transform animation.
 
 Flow:
 1. Tap an egg to select it. The selection gets a clear outline.
@@ -131,7 +131,7 @@ Order, top to bottom:
 3. A bounded history of the player's five most recent earlier eggs, each with its own fooled and inspected counts.
 4. Generation-wide investigation total, current brood progress, daily streak, Spotlight wins, and title.
 5. Two skill mastery tracks: Detective and Forger. Each shows the earned title, next milestone, sample count, and required success rate.
-5. Recent rival verdicts for the latest egg, based on actual inspections.
+6. Recent rival verdicts for the latest egg, based on actual inspections, with each familiar rival's illustrated portrait.
 
 Hall and Evolution are separate destinations in the game dock. Do not embed a leaderboard or an unbounded inspector feed in Your Egg.
 6. Two buttons: primary `Discuss your tells` (opens the post comments with `navigateTo(postUrl)`, verify the import from `@devvit/web/client`), secondary `Join r/{subreddit}` (calls `POST /api/subscribe`; shown once, hidden after a success or after 1 dismissal; store `subPrompted` in the profile hash).
