@@ -25,9 +25,7 @@ html, body, #root {
   100% { transform: rotate(0deg); }
 }
 
-.animate-shake {
-  animation: shake-egg 300ms ease-in-out;
-}
+.animate-shake { animation: shake-egg 300ms ease-in-out; }
 
 @keyframes wobble {
   0% { transform: rotate(0deg); }
@@ -36,37 +34,25 @@ html, body, #root {
   100% { transform: rotate(0deg); }
 }
 
-.animate-wobble {
-  animation: wobble 4s ease-in-out infinite;
-}
+.animate-wobble { animation: wobble 4s ease-in-out infinite; }
 
 @keyframes eject-egg {
   0% { transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)); opacity: 1; }
   100% { transform: translate(-50%, -120%) rotate(calc(var(--tilt, 0deg) + 200deg)); opacity: 0; }
 }
 
-.animate-eject {
-  animation: eject-egg 500ms ease-in forwards;
-}
+.animate-eject { animation: eject-egg 500ms ease-in forwards; }
 
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-.fade-in {
-  animation: fade-in 300ms ease forwards;
-}
+.fade-in { animation: fade-in 300ms ease forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-shake,
-  .animate-eject {
-    animation: none;
-  }
-  .fade-in {
-    opacity: 1;
-    transition: opacity 150ms ease;
-  }
+  .animate-shake, .animate-eject { animation: none; }
+  .fade-in { opacity: 1; transition: opacity 150ms ease; }
 }
 
 @keyframes ghost-pulse {
@@ -74,9 +60,7 @@ html, body, #root {
   50% { opacity: 0.8; }
 }
 
-.animate-ghost {
-  animation: ghost-pulse 1.2s ease-in-out infinite;
-}
+.animate-ghost { animation: ghost-pulse 1.2s ease-in-out infinite; }
 
 .cuckoo-guide {
   display: flex;
@@ -95,13 +79,8 @@ html, body, #root {
   animation: cuckoo-idle 4.8s ease-in-out infinite;
 }
 
-.cuckoo-worried svg {
-  animation: cuckoo-tilt 5s ease-in-out infinite;
-}
-
-.cuckoo-happy {
-  animation: cuckoo-hop 550ms ease-out 2;
-}
+.cuckoo-worried svg { animation: cuckoo-tilt 5s ease-in-out infinite; }
+.cuckoo-happy { animation: cuckoo-hop 550ms ease-out 2; }
 
 .cuckoo-speech {
   position: relative;
@@ -132,11 +111,43 @@ html, body, #root {
   70% { transform: translateY(0) rotate(4deg); }
 }
 
+.forge-journey { max-width: 440px; margin: 0 auto; width: 100%; }
+
+.reference-nest {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 12px 14px;
+  border: 1px solid rgba(91, 69, 40, 0.22);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 105%, rgba(91, 69, 40, 0.2) 0 32%, transparent 33%),
+    var(--paper-2);
+}
+
+.reference-eggs {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 104px;
+  padding-top: 8px;
+}
+
+.reference-eggs > div { gap: 2px; }
+
+.forge-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+@media (max-width: 360px) {
+  .reference-eggs svg { width: 48px; height: 62.4px; }
+  .cuckoo-guide { max-width: 290px; }
+  .cuckoo-speech { font-size: 11px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-ghost,
-  .cuckoo-bird,
-  .cuckoo-worried svg,
-  .cuckoo-happy {
-    animation: none;
-  }
+  .animate-ghost, .cuckoo-bird, .cuckoo-worried svg, .cuckoo-happy { animation: none; }
 }
