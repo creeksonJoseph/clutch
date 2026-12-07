@@ -124,7 +124,7 @@ export function ResultCard({ init }: ResultCardProps) {
         </section>
       )}
 
-      <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="mastery-heading">
+      <section className="flex flex-col gap-3 pt-1" aria-labelledby="mastery-heading">
         <div>
           <h3 id="mastery-heading" className="text-lg font-display font-semibold text-ink">Mastery</h3>
           <p className="text-xs text-ink-soft">Earn titles by catching fakes and fooling rival inspectors.</p>
@@ -136,7 +136,7 @@ export function ResultCard({ init }: ResultCardProps) {
       </section>
 
       {data.myEggs && data.myEggs.length > 1 && (
-        <section className="flex flex-col gap-2 border-t border-straw pt-3" aria-labelledby="egg-history-heading">
+        <section className="flex flex-col gap-2 pt-1" aria-labelledby="egg-history-heading">
           <h3 id="egg-history-heading" className="text-base font-display font-semibold text-ink">Your earlier eggs</h3>
           <ul className="flex flex-col gap-2">
             {data.myEggs.slice(1, 5).map((egg, index) => (
