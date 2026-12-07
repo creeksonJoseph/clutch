@@ -136,36 +136,36 @@ Hall and Evolution are separate destinations in the game dock. Do not embed a le
 6. Two buttons: primary `Discuss your tells` (opens the post comments with `navigateTo(postUrl)`, verify the import from `@devvit/web/client`), secondary `Join r/{subreddit}` (calls `POST /api/subscribe`; shown once, hidden after a success or after 1 dismissal; store `subPrompted` in the profile hash).
 7. Poll `/api/results` every 20 seconds while visible and animate number changes with a 300 ms count-up.
 
-The result card is the only end screen. Do not show a second summary after it.
+Your Egg is a persistent destination, not an end screen. After forging, return the player to The Nest and start the next brood. Keep Hall and Evolution as separate destinations.
 
 ### Loading, empty, and error states
 
 - Loading: the header plus a ghost nest (5 egg outlines in `--straw`, pulsing opacity 0.4 to 0.8 over 1.2 s). Never a spinner.
 - Error: centered text `The nest wobbled.` (display 22px), sub text `Something went wrong. Try again.` and a `Try again` button that repeats the failed call.
 - Logged out: host clutch visible and the text `Log in to play today's nest.`
-- No more nests: if `/api/round` returns 409 because the pool is exhausted, show `You have inspected every egg in this nest. Come back tomorrow.` and go to the result card.
+- Rival pool empty: the server replenishes it with fresh wild-cuckoo eggs. A temporary 503 shows a short retry message; never tell the player they are finished for the day.
 
 ## 7.4 Copy deck (exact strings)
 
 | Where | Text |
 |---|---|
 | Splash sub line | `A cuckoo hid a fake in the nest.` |
-| Splash button | `Play` / `See your egg` / `Log in to play` |
-| Judge prompt | `One of these is a cuckoo's fake. Tap it.` |
-| Nest label | `Nest {n} of 3` |
+| Splash button | `Play` / `Continue playing` / `Forge your egg` / `Log in to play` |
+| Judge prompt | `Find the egg that doesn't belong.` |
+| Nest label | `Brood {cycle} · Nest {n} of 3` |
 | Caught banner | `Caught it.` |
 | Fooled banner | `Fooled. You threw out a real egg.` |
-| Next button | `Next nest` / `Build your forgery` |
+| Investigation controls | `Inspect egg` / `Accuse this egg` |\n| Next button | `Next nest` / `Build your forgery` |
 | Forge intro (above reference strip) | `Now be the cuckoo. Copy the hosts' eggs.` |
 | Reference label | `The hosts' eggs today` |
 | Lay button | `Lay egg` / `Laying...` |
-| After laying (toast, 2 s) | `Your egg is in a nest.` |
+| After laying (toast, 2 s) | `Your egg is in a nest.` |\n| Close-look prompt | `Choose one close look before you decide. You only get one per nest.` |
 | Archive pill tooltip | `This generation is over. Your egg will not change evolution.` |
 | Join button | `Join r/{subreddit}` |
 
 ## 7.5 Tell phrases (`copy.tellText`)
 
-Output format: `The giveaway: {fragment} than the hosts usually have.` For `null` tell: `A near perfect copy. Nothing gave it away.`
+Reveal output format: `The giveaway: {fragment} than the hosts usually have.` The one-use close-look clue is deliberately non-conclusive and compares the selected egg with the genuine host clutch. If no strong deviation exists, say `This egg's markings sit close to the host clutch. It could still be a very convincing fake.`
 
 | Trait | higher | lower |
 |---|---|---|
@@ -195,7 +195,7 @@ Output format: `The giveaway: {fragment} than the hosts usually have.` For `null
 ```ts
 EggSvg:        { egg: Egg; size: number; state?: 'idle'|'picked'|'fake'|'ejected'; label?: string; tilt?: number }
 Clutch:        { eggs: Egg[]; size?: number }
-Nest:          { roundId: string; eggs: Egg[]; locked: boolean; onPick: (i: number) => void; reveal: null | { correctIndex: number; pick: number } }
+Nest:          { roundId: string; eggs: Egg[]; referenceEggs: Egg[]; locked: boolean; onPick: (i: number) => void; reveal: null | { correctIndex: number; pick: number; caught: boolean } }
 JudgeScreen:   { onDone: () => void }
 ForgeScreen:   { clutch: Egg[]; onLaid: (r: ForgeResponse) => void }
 ScrawlPad:     { strokes: Stroke[]; onChange: (s: Stroke[]) => void; maxStrokes: number }
@@ -204,4 +204,4 @@ EvolutionStrip:{ history: HistoryItem[]; note: string }
 TellHint:      { tell: JudgeResponse['tell'] }
 ```
 
-State machine in `useGame.ts`: `loading -> (judging n=1..3) -> forging -> result`. On load, derive the starting state from `init.progress`: `judged < 3` gives judging, `judged === 3 && !forged` gives forging, `forged` gives result.
+State machine in `useGame.ts`: `loading -> (judge 1..3 in current brood) -> forge -> next brood -> repeat`. On load, derive the starting state from `init.progress.cycleJudged`: values 0..2 start judging at `nextNest`; 3 starts forging. `judged` remains a generation-wide total and `forged` means the player has laid at least one egg in the generation. After a successful forge, reset the visible brood count and return to The Nest.
