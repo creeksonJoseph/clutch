@@ -46,6 +46,8 @@ export type InitResponse = {
   loggedIn: boolean;
   username: string | null;
   clutch: Egg[];               // the 4 host eggs for this generation
+  previousClutch: Egg[];       // previous generation's genuine clutch, empty for generation 0
+  evolutionChanges: { id: string; label: string; description: string; strength: number }[];
   note: string;                // evolution note for this generation
   progress: Progress;
   myEgg: MyEgg | null;
