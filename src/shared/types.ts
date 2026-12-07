@@ -55,7 +55,7 @@ export type JudgeResponse = {
   correctIndex: number;
   caught: boolean;
   tell: { trait: string; text: string } | null;
-  forger: { name: string | null; isBot: boolean };
+  forger: { name: string | null; isBot: boolean; familiar?: boolean };
   forgeryStats: { shown: number; caught: number };
   progress: Progress;
 };
@@ -80,9 +80,21 @@ export type BotRival = {
   id: string;
   name: string;
   title: string;
+  style: string;
   foolRate: number;
   shown: number;
   isBot: true;
+};
+
+export type PlayerRivalRecord = {
+  id: string;
+  name: string;
+  title: string;
+  style: string;
+  encounters: number;
+  caught: number;
+  fooled: number;
+  lastEncounter: number;
 };
 
 export type ResultsResponse = {
@@ -95,6 +107,7 @@ export type ResultsResponse = {
   board: { name: string; foolRate: number; shown: number }[];
   botInspections?: BotInspectionSummary[];
   botBoard?: BotRival[];
+  rivalRecords?: PlayerRivalRecord[];
 };
 
 export type ForgeRecord = {
