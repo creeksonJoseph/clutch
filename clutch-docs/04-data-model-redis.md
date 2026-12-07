@@ -99,6 +99,15 @@ Fields: `streak`, `lastGen` (last generation completed), `days` (completed days)
 
 Lifetime detection rate = `caught / judged`. Lifetime fool rate = `mineFooled / mineShown`. Use 0.5 when the denominator is 0.
 
+### Rival identities and personal encounters
+
+- Each of the six named rival personalities receives four distinct egg records per generation. All four map to the same stable personality ID in `gen:{gen}:bots`.
+- `getBotRivals` aggregates inspection stats across all eggs belonging to a personality, so each rival appears once on the separate rival board.
+- `gen:{gen}:u:{uid}:rivals` is a hash of rival personality ID to last encounter timestamp.
+- `gen:{gen}:u:{uid}:rival:{rivalId}:stats` stores that player's `encounters`, `caught`, and `fooled` counts against the rival.
+- The first nest of a new brood prefers an unseen egg from a rival the player has previously encountered. The reveal marks a familiar rival based on the player's actual encounter record.
+- Wild-cuckoo eggs added by pool replenishment are not falsely assigned a named personality or included in the six-character board.
+
 ### Brood progression and multi-egg ownership
 
 - `judged` and `caught` remain generation-wide totals for compatibility and player history.
