@@ -61,6 +61,27 @@ export function HallOfForgers() {
         </section>
       )}
 
+      {data && (data.rivalRecords?.length ?? 0) > 0 && (
+        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="your-rivalries-heading">
+          <div>
+            <h3 id="your-rivalries-heading" className="text-lg font-display font-semibold text-ink">Your rivalries</h3>
+            <p className="text-xs text-ink-soft">Rivals you've actually faced. Fresh eggs from familiar rivals can find their way back to your nest.</p>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {data.rivalRecords!.map((rival) => (
+              <li key={rival.id} className="flex flex-col gap-1 border-b border-straw pb-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold text-ink">{rival.name}</p>
+                  <p className="text-xs text-ink-soft">{rival.encounters} {rival.encounters === 1 ? 'encounter' : 'encounters'}</p>
+                </div>
+                <p className="text-xs text-ink-soft">{rival.style}</p>
+                <p className="text-xs font-medium text-ink">You caught {rival.caught} · They fooled you {rival.fooled}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {data && rivals.length > 0 && (
         <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="rivals-heading">
           <div>
@@ -72,6 +93,7 @@ export function HallOfForgers() {
               <li key={rival.id} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
                 <div>
                   <p className="font-semibold text-ink">{index + 1}. {rival.name}</p>
+                  <p className="text-xs text-ink-soft">{rival.title} · {rival.style}</p>
                   <p className="text-xs text-ink-soft">{rival.shown} {rival.shown === 1 ? 'inspection' : 'inspections'}</p>
                 </div>
                 <p className="text-sm font-semibold text-ink">{rival.shown ? `${Math.round(rival.foolRate * 100)}% fooled` : 'Awaiting reviews'}</p>
