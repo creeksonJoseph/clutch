@@ -11,6 +11,7 @@ type EggSvgProps = {
   crackProgress?: number;
   showChick?: boolean;
   shaking?: boolean;
+  className?: string;
 };
 
 const EGG_PATH = 'M100 10 C150 10 190 100 190 160 C190 220 150 250 100 250 C50 250 10 220 10 160 C10 100 50 10 100 10 Z';
@@ -39,6 +40,7 @@ export function EggSvg({
   crackProgress,
   showChick,
   shaking,
+  className,
 }: EggSvgProps) {
   const uid = useId().replace(/:/g, '');
   const ringCount = Math.round(egg.ringStrength / 6);
@@ -101,7 +103,7 @@ export function EggSvg({
       role="img"
       aria-label={label ?? `Egg`}
       className={
-        state === 'ejected' ? 'animate-eject' : shaking ? 'animate-shake' : undefined
+        state === 'ejected' ? 'animate-eject' : shaking ? 'animate-shake' : className ?? undefined
       }
       style={{
         transform,

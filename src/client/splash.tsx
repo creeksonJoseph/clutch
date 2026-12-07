@@ -5,41 +5,80 @@ import '@fontsource/fraunces/600.css';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/600.css';
 
-import { navigateTo } from '@devvit/web/client';
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { api } from './api';
+import { Clutch } from './components/Clutch';
+import type { InitResponse } from '../shared/types';
 
 export const Splash = () => {
+  const [init, setInit] = useState<InitResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    api.init()
+      .then((data) => {
+        if (!mounted) return;
+        setInit(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        setError(err instanceof Error ? err.message : 'Failed to load');
+        setLoading(false);
+      });
+    return () => { mounted = false; };
+  }, []);
+
+  const buttonLabel = !init?.loggedIn
+    ? 'Log in to play'
+    : init.progress.forged || init.progress.judged >= 3
+      ? 'See your egg'
+      : 'Play';
+
+  if (loading) {
+    return (
+      <div className="flex flex-col justify-center items-center gap-3 min-h-[200px] p-4">
+        <h1 className="text-4xl font-display font-semibold text-center text-ink">Clutch</h1>
+        <p className="text-sm text-ink-soft">Loading nest...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col justify-center items-center gap-3 min-h-[200px] p-4">
+        <h1 className="text-4xl font-display font-semibold text-center text-ink">Clutch</h1>
+        <p className="text-sm text-ink-soft text-center">{error}</p>
+      </div>
+    );
+  }
+
+  if (!init) return null;
+
   return (
-    <div className="flex flex-col justify-center items-center min-h-screen gap-4">
-      <h1 className="text-4xl font-display font-semibold text-center text-ink">
-        Clutch
-      </h1>
-      <p className="text-base text-center text-ink-soft">
-        A cuckoo hid a fake in the nest.
-      </p>
+    <div className="flex flex-col justify-center items-center gap-4 p-4 min-h-[200px]">
+      <div className="flex items-center gap-2">
+        <Clutch eggs={init.clutch as never[]} size={32} wobble />
+      </div>
+      <h1 className="text-4xl font-display font-semibold text-center text-ink">Clutch</h1>
+      <p className="text-sm text-center text-ink-soft">A cuckoo hid a fake in the nest.</p>
+      <div className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">
+        Generation {init.gen}
+      </div>
       <button
-        className="flex items-center justify-center bg-ink text-paper h-12 rounded-radius cursor-pointer transition-colors px-4 hover:bg-ink-soft"
+        disabled={!init.loggedIn}
+        className="flex items-center justify-center bg-ink text-paper h-12 rounded-radius cursor-pointer disabled:opacity-40 px-4 transition-colors"
         onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
       >
-        Play
+        {buttonLabel}
       </button>
-      <footer className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3 text-[0.8em] text-ink-soft">
-        <button
-          className="cursor-pointer hover:text-ink transition-colors"
-          onClick={() => navigateTo('https://developers.reddit.com/docs')}
-        >
-          Docs
-        </button>
-        <span className="text-ink-soft">|</span>
-        <button
-          className="cursor-pointer hover:text-ink transition-colors"
-          onClick={() => navigateTo('https://www.reddit.com/r/Devvit')}
-        >
-          r/Devvit
-        </button>
-      </footer>
+      {!init.loggedIn && (
+        <p className="text-[11px] text-ink-soft text-center">Log in to play today's nest.</p>
+      )}
     </div>
   );
 };
