@@ -64,3 +64,55 @@ export async function getHallOfForgers(gen: number): Promise<HallOfForger[]> {
     .slice(0, 5);
 }
 }
+
+export async function getBotRivals(gen: number): Promise<BotRival[]> {
+  const botsMap = await redis.hGetAll(genBotsKey(gen));
+  const entries = await Promise.all(
+    Object.entries(botsMap).map(async ([forgeId, botId]) => {
+      const personality = BOT_PERSONALITY_BY_ID[botId];
+      if (!personality) return null;
+      const stats = await redis.hGetAll(forgeStatsKey(forgeId));
+      const shown = parseInt(stats.shown ?? '0', 10);
+      const caught = parseInt(stats.caught ?? '0', 10);
+      const foolRate = shown > 0 ? Math.max(0, Math.min(1, (shown - caught) / shown)) : 0.5;
+      return {
+        id: personality.id,
+        name: personality.name,
+        title: personality.title,
+        foolRate,
+        shown,
+        isBot: true as const,
+      };
+    })
+  );
+
+  return entries
+    .filter((entry): entry is BotRival => entry !== null)
+    .sort((a, b) => b.foolRate - a.foolRate || b.shown - a.shown || a.name.localeCompare(b.name));
+}
+
+export async function pickForgery(
+  gen: number,
+  uid: string,
+  nestNo: number
+): Promise<ForgeRecord | null> {
+  const candidates = await redis.zRange(genForgeriesKey(gen), 0, -1);
+  const seen = await redis.hGetAll(genUserSeenKey(gen, uid));
+  const unseen = candidates.filter(({ member: id }) => !seen[id]);
+
+  const records = (await Promise.all(unseen.map(async ({ member: id }) => {
+    const raw = await redis.get(forgeKey(id));
+    if (!raw) return null;
+    const record = JSON.parse(raw) as ForgeRecord;
+    return record.authorId === uid ? null : record;
+  }))).filter((record): record is ForgeRecord => record !== null && !!record.egg);
+
+  if (records.length === 0) return null;
+
+  if (nestNo === 1) {
+    records.sort((a, b) => (a.botSkill ?? 1) - (b.botSkill ?? 1));
+    return records[0] ?? null;
+  }
+
+  return records[Math.floor(Math.random() * records.length)] ?? null;
+}
