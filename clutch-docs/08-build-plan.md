@@ -177,7 +177,7 @@ The original M0-M9 checklist describes the initial daily-game implementation. It
 | G1 | Repeatable investigation and forging | Implemented on this branch: three investigations per brood, one new egg per brood, unique multi-egg storage, no-repeat pool replenishment, and player-level Hall aggregation. CI and Reddit playtesting are still pending. |
 | G2 | Nest as game home | The Nest always offers a meaningful next action. No completed-day dead end or forced landing on a statistics page. |
 | G3 | Investigation and reveal quality | Egg selection, reveal, character reaction, and tell feedback form one satisfying interaction. |
-| G4 | Rivals and rematches | Rival tendencies are learnable; human rematches and records only appear when supported by real encounters. |
+| G4 | Rivals and rematches | Implemented: six named rivals each seed four eggs, rival stats aggregate by character, personal encounters are recorded, fresh eggs from familiar rivals are prioritised for rematches, and the UI shows grounded rivalry records. CI passed; Reddit playtest pending. |
 | G5 | First rotating challenge/event | Ship one event that changes the actual investigation rules or egg pool, with a clear one-line instruction. |
 | G6 | Living evolution | Community outcomes change future host signatures in ways players can see and respond to. |
 | G7 | Skill mastery | Titles and achievements reward demonstrated detection and deception skill. |
