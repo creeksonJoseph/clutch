@@ -141,7 +141,7 @@ Your Egg is a persistent destination, not an end screen. After forging, return t
 
 ### Rival Spotlight challenge
 
-- The first eligible nest in each generation can show a compact `TODAY'S DARE` banner.
+- The first eligible nest in each generation can show a compact `TODAY'S DARE` banner with the featured rival's illustrated portrait.
 - The spotlight rotates through the six named rivals by generation. The banner names the rival whose fake is hidden in the nest, but never identifies the egg position.
 - The player uses the normal one-look investigation and must still accuse an egg.
 - A correct accusation shows `You beat {rival}'s challenge!`; an incorrect one shows `{rival} fooled you this time.`
@@ -152,7 +152,7 @@ Your Egg is a persistent destination, not an end screen. After forging, return t
 
 - The human Hall ranks people, not individual eggs. Aggregate all eligible eggs by author and show one row per player.
 - Keep the human Hall and named rival board separate.
-- The rival board shows each of the six familiar characters once, with their title, judging/forging style, total inspections, and fool rate aggregated across their four eggs.
+- The rival board shows each of the six familiar characters once, with a custom illustrated portrait, title, judging/forging style, total inspections, and fool rate aggregated across their four eggs.
 - Add a `Your rivalries` section only for rivals the player has actually encountered. Show encounter count, how many of their eggs the player caught, and how many fooled the player.
 - Do not label the characters as NPCs or imply they are real Reddit users.
 - When a player encounters a rival they have previously faced, the reveal says `You've faced this rival before.`
