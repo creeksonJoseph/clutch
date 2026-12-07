@@ -3,8 +3,6 @@ import type { ResultsResponse, HistoryItem } from '../../shared/types';
 import { api } from '../api';
 import { EvolutionStrip } from './EvolutionStrip';
 
-type CommunityData = Pick<ResultsResponse, 'board' | 'botBoard' | 'generation'>;
-
 function useCommunityData() {
   const [data, setData] = useState<ResultsResponse | null>(null);
   const [error, setError] = useState(false);
