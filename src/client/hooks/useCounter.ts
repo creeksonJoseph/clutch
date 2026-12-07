@@ -1,74 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
-import type {
-  InitResponse,
-  IncrementResponse,
-  DecrementResponse,
-} from '../../shared/api';
+import { useEffect, useRef, useState } from 'react';
 
-interface CounterState {
-  count: number;
-  username: string | null;
-  loading: boolean;
-}
+export function useCounter(target: number): number {
+  const [count, setCount] = useState(target);
+  const countRef = useRef(target);
 
-export const useCounter = () => {
-  const [state, setState] = useState<CounterState>({
-    count: 0,
-    username: null,
-    loading: true,
-  });
-  const [postId, setPostId] = useState<string | null>(null);
-
-  // fetch initial data
   useEffect(() => {
-    const init = async () => {
-      try {
-        const res = await fetch('/api/init');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data: InitResponse = await res.json();
-        if (data.type !== 'init') throw new Error('Unexpected response');
-        setState({
-          count: data.count,
-          username: data.username,
-          loading: false,
-        });
-        setPostId(data.postId);
-      } catch (err) {
-        console.error('Failed to init counter', err);
-        setState((prev) => ({ ...prev, loading: false }));
+    const start = countRef.current;
+    let step = 0;
+    const steps = 20;
+    const id = setInterval(() => {
+      step += 1;
+      const next = Math.round(start + (target - start) * (step / steps));
+      setCount(next);
+      countRef.current = next;
+      if (step >= steps) {
+        clearInterval(id);
       }
-    };
-    void init();
-  }, []);
+    }, 15);
+    return () => clearInterval(id);
+  }, [target]);
 
-  const update = useCallback(
-    async (action: 'increment' | 'decrement') => {
-      if (!postId) {
-        console.error('No postId – cannot update counter');
-        return;
-      }
-      try {
-        const res = await fetch(`/api/${action}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data: IncrementResponse | DecrementResponse = await res.json();
-        setState((prev) => ({ ...prev, count: data.count }));
-      } catch (err) {
-        console.error(`Failed to ${action}`, err);
-      }
-    },
-    [postId]
-  );
-
-  const increment = useCallback(() => update('increment'), [update]);
-  const decrement = useCallback(() => update('decrement'), [update]);
-
-  return {
-    ...state,
-    increment,
-    decrement,
-  } as const;
-};
+  return count;
+}

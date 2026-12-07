@@ -12,7 +12,6 @@ import { Nest } from './components/Nest';
 import { TellHint } from './components/TellHint';
 import { ForgeScreen } from './components/ForgeScreen';
 import { ResultCard } from './components/ResultCard';
-import { api } from './api';
 
 export const Game = () => {
   const { screen, init, round, judgeResult, pick, error, nest, startRound, judge, loadInit } = useGame();
@@ -82,15 +81,7 @@ export const Game = () => {
       <div className="height-grid flex flex-col">
         {header}
         <main className="flex-1 overflow-auto p-4">
-          <ResultCard
-            init={init}
-            onDiscuss={() => {
-              // TODO: navigateTo(postUrl)
-            }}
-            onJoin={() => {
-              void api.subscribe();
-            }}
-          />
+          <ResultCard init={init} />
         </main>
       </div>
     );
