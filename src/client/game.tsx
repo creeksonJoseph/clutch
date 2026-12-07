@@ -104,7 +104,7 @@ export const Game = () => {
   return (
     <div className="height-grid flex flex-col">
       {header}
-      <main className="flex-1 flex flex-col items-center justify-center p-4">
+      <main className="flex-1 flex flex-col items-center justify-center p-4 overflow-auto">
         <CuckooMascot mood={judgeResult ? (caught ? 'happy' : 'thinking') : 'worried'} />
         <p className="text-xl font-display font-semibold text-ink text-center mt-2">
           Look closely. Which egg is fake?
