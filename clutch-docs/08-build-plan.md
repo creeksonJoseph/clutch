@@ -151,3 +151,49 @@ Never cut: judge flow, forge flow, result card, evolution, bots, archive mode, v
 - [ ] No em dashes anywhere (UI, docs, comments). Quick check: `grep -rnP "\x{2014}" src docs`.
 - [ ] `npx devvit publish` was never run.
 - [ ] Devpost submission sent with app listing link and demo post link.
+
+
+---
+
+## Post-hackathon gameplay redesign
+
+The original M0-M9 checklist describes the initial daily-game implementation. It is historical context, not the current product direction. Clutch is now being developed as a repeatable competitive evolutionary deception game.
+
+### Product constraints
+
+- Completing three introductory investigations must not lock a player out of The Nest.
+- A generation is the shared world/evolution cadence, not a one-session-per-player limit.
+- Players need a repeatable path through investigation and forging, with enough available eggs to keep the game playable even when human activity is low.
+- Every new judgment must be recorded once, and players must not inspect their own eggs or see the same forgery repeatedly within the same generation.
+- Multiple forgeries from one player must have clear ownership, individual inspection records, and sensible player-level ranking aggregation.
+- Human competition and character rivals must remain distinguishable in data and presentation without labeling familiar rivals as computer players in the normal game UI.
+- The Nest is the primary game home. Your Egg, Hall, and Evolution support play rather than replace it.
+
+### Redesign implementation sequence
+
+| Phase | Scope | Acceptance outcome |
+|---|---|---|
+| G0 | Repeatable session and data-model design | Documented Redis keys, session cadence, forgery ownership, ranking aggregation, anti-repeat rules, and migration compatibility before changing routes. |
+| G1 | Repeatable investigation and forging | A player can continue investigating after the introductory three and earn further forging opportunities. Returning to the post does not reset or duplicate progress. |
+| G2 | Nest as game home | The Nest always offers a meaningful next action. No completed-day dead end or forced landing on a statistics page. |
+| G3 | Investigation and reveal quality | Egg selection, reveal, character reaction, and tell feedback form one satisfying interaction. |
+| G4 | Rivals and rematches | Rival tendencies are learnable; human rematches and records only appear when supported by real encounters. |
+| G5 | First rotating challenge/event | Ship one event that changes the actual investigation rules or egg pool, with a clear one-line instruction. |
+| G6 | Living evolution | Community outcomes change future host signatures in ways players can see and respond to. |
+| G7 | Skill mastery | Titles and achievements reward demonstrated detection and deception skill. |
+| G8 | Visual identity and polish | Cohesive nest environment, expressive characters, tactile egg interactions, subtle motion, responsive layouts, and accessibility review. |
+
+### Definition of done for the repeatable loop
+
+- [ ] A player who has completed the introductory three investigations can immediately start another meaningful investigation.
+- [ ] Forging opportunities recur through a clear, understandable cadence.
+- [ ] Players can create more than one forgery per generation without overwriting their previous eggs or stats.
+- [ ] A player never judges their own forgery.
+- [ ] A player does not encounter the same forgery twice in the same generation unless an explicitly designed rematch/event permits it.
+- [ ] Human Hall rankings aggregate players fairly rather than accidentally ranking multiple eggs from the same player as separate people.
+- [ ] Rival standings remain separate from human rankings.
+- [ ] The Nest never becomes a read-only completion screen.
+- [ ] Daily generation closure and evolution continue to work independently of a player's session count.
+- [ ] Typecheck, lint, unit tests, build, and a Reddit playtest pass before the phase is marked complete.
+
+Do not implement event modes, rival rematches, mastery rewards, or elaborate animations ahead of G1. First make the base loop repeatable and reliable.
