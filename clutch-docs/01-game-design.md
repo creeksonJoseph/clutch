@@ -138,12 +138,13 @@ The current branch provides:
 - unique multi-egg ownership, individual inspection stats, and a bounded egg history,
 - rival-pool replenishment when unseen eggs run out,
 - a one-use close-look clue before each verdict,
+- six named rivals with four eggs each, player-specific encounter histories, fresh rematches, and rivalry records,
 - an egg forge using genuine host eggs as reference,
 - named rival forgeries and automated rival inspections,
 - personal egg results, a human Hall aggregated by player, a separate rival board, and an evolution view,
 - a compact custom-icon game dock, illustrated nest scene, animated cuckoo guide, and clearer screen instructions.
 
-Automated CI has passed for the repeatable gameplay and game-shell checkpoints. Reddit playtesting is still required.
+Automated CI has passed for repeatable gameplay, the game shell, one-look investigation, and rival rematches. Reddit playtesting is still required.
 
 The current branch implements repeatable three-investigation brood cycles, one forgery per cycle, multiple unique eggs per player, rival-pool replenishment, and player-level Hall aggregation. CI and Reddit playtesting are still required. Event modes, player rematches, mastery achievements, deeper investigation tools, and a more immersive visual world remain target work.
 
