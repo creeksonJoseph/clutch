@@ -106,14 +106,12 @@ Events should change the play experience, not merely award a badge for opening t
 Players should be able to recognise opponents they have actually encountered, see a grounded head-to-head record, and encounter their eggs again when the rules allow it.
 
 ### Mastery and achievements
-Long-term titles should reward demonstrated skills, not purchases or arbitrary activity. Examples:
-- Sharp Eye: consistently identify forgeries.
-- Master Mimic: fool experienced judges.
-- Pattern Reader: identify subtle visual inconsistencies.
-- Ghost Cuckoo: achieve a strong deception record.
-- Nest Guardian: maintain a strong detection record.
 
-Exact thresholds and anti-farming rules are not decided yet.
+The first two skill tracks are implemented using lifetime records from actual judgments and inspections:
+- **Detective:** Sharp Eye (10 investigations, 70% caught), Pattern Reader (30, 75%), Nest Guardian (60, 80%).
+- **Forger:** Convincing Cuckoo (10 inspections, 60% fooled), Ghost Cuckoo (30, 70%), Perfect Mimic (60, 80%).
+
+The Your Egg page shows the current title, progress to the next title, and the required success rate. There is no XP currency or purchasable progression.
 
 ### Living evolution
 
