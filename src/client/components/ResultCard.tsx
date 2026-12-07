@@ -77,7 +77,10 @@ export function ResultCard({ init }: ResultCardProps) {
         </div>
       )}
 
-      <p className="text-2xl font-display font-semibold text-ink text-center">{foolLine}</p>
+      <div className="flex flex-col items-center gap-1 text-center">
+        <h2 className="text-xl font-display font-semibold text-ink">See who you fooled.</h2>
+        <p className="text-sm text-ink-soft">{foolLine}</p>
+      </div>
 
       <div className="flex justify-between gap-4 text-sm text-ink-soft">
         <div className="text-center">
