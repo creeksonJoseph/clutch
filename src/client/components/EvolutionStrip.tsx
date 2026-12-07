@@ -24,7 +24,7 @@ export function EvolutionStrip({ history, note }: EvolutionStripProps) {
   });
 
   return (
-    <section className="flex flex-col gap-2 border border-straw p-3 rounded bg-paper-2" aria-label="Species evolution">
+    <section className="flex flex-col gap-2 py-2" aria-label="Species evolution">
       <h2 className="text-base font-display font-semibold text-ink text-center">The species is adapting.</h2>
       <div className="text-[10px] text-straw-dark text-center">How often fakes were caught</div>
       <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} className="block">
