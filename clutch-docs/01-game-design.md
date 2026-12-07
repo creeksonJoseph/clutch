@@ -121,7 +121,7 @@ Community outcomes influence future host signatures. If a particular trait repea
 
 Target a cohesive, illustrated storybook nature aesthetic:
 - eggs visibly resting in nests rather than presented like catalogue products,
-- expressive bird characters integrated into the world,
+- expressive bird characters integrated into the world, with six distinctive illustrated rival portraits,
 - a compact game dock with custom SVG navigation icons rather than a website-style tab bar,
 - tactile egg selection and a one-use close-look clue,
 - satisfying reveal and forge transitions,
