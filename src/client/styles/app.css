@@ -78,9 +78,65 @@ html, body, #root {
   animation: ghost-pulse 1.2s ease-in-out infinite;
 }
 
+.cuckoo-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  min-height: 58px;
+  margin: 2px auto 0;
+}
+
+.cuckoo-bird {
+  flex: 0 0 auto;
+  transform-origin: 50% 85%;
+  animation: cuckoo-idle 4.8s ease-in-out infinite;
+}
+
+.cuckoo-worried svg {
+  animation: cuckoo-tilt 5s ease-in-out infinite;
+}
+
+.cuckoo-happy {
+  animation: cuckoo-hop 550ms ease-out 2;
+}
+
+.cuckoo-speech {
+  position: relative;
+  max-width: 230px;
+  padding: 8px 11px;
+  border: 1px solid rgba(91, 69, 40, 0.3);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@keyframes cuckoo-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes cuckoo-tilt {
+  0%, 90%, 100% { transform: rotate(0deg); }
+  94% { transform: rotate(-4deg); }
+  97% { transform: rotate(3deg); }
+}
+
+@keyframes cuckoo-hop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-6px) rotate(-5deg); }
+  70% { transform: translateY(0) rotate(4deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-ghost {
+  .animate-ghost,
+  .cuckoo-bird,
+  .cuckoo-worried svg,
+  .cuckoo-happy {
     animation: none;
-    opacity: 0.6;
   }
 }
