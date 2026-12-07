@@ -74,7 +74,7 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 
 - [x] Gameplay Phase 2 (G2) implementation: The Nest is the default home, the generic top tab bar is replaced with a compact custom-icon game dock, the nest has an illustrated environment, and brood progress is visible. CI passed.
 - [x] Gameplay Phase 3 (G3): One-use close-look clue per nest, compared against the genuine host clutch, followed by a player accusation. Tests and CI passed.
-- [ ] Gameplay Phase 4 (G4): Give each named rival a clutch of eggs, record player-specific caught/fooled history, prioritise genuine rematches, and show familiar-rival reactions. Code is implemented; CI pending.
+- [x] Gameplay Phase 4 (G4): Each named rival has a clutch of eggs; player-specific caught/fooled history, fresh rematch selection, familiar-rival reveal, and rivalry UI are implemented. Tests and CI passed.
 - [ ] Gameplay Phase 5: Add a first rotating challenge/event with a clear rule and meaningful gameplay variation.
 - [ ] Gameplay Phase 6: Connect evolution to visible changes in host eggs and actual future difficulty.
 - [ ] Gameplay Phase 7: Add skill-based mastery milestones and achievements.
@@ -92,7 +92,8 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 | Gameplay G1 repeatable loop and regression tests | `240a987` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47928261519) |
 | Gameplay G2 game shell and illustrated nest | `d5557b1` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47928515348) |
 | Gameplay G3 one-look investigation and clue tests | `1eb40c3` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47929074810) |
+| Gameplay G4 rival identities, rematches, and personal records | `e63f6f4` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47930137964) |
 
 The earlier lint failures came from a synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
-The gameplay redesign above is approved product direction. G1 and G2 code have passed CI; a Reddit playtest is still outstanding. G1-G3 code has passed CI. G4 now gives each named rival multiple eggs, tracks player-specific encounters, prioritises fresh rematches, and shows actual rivalry records. G4 CI is pending. Reddit playtesting remains outstanding. G5-G8 remain future work. PR #19 remains a draft and has not been merged or deployed.
+The gameplay redesign above is approved product direction. G1 and G2 code have passed CI; a Reddit playtest is still outstanding. G1-G4 code has passed CI. G4 now gives each named rival multiple eggs, tracks player-specific encounters, prioritises fresh rematches, and shows actual rivalry records. G4 typecheck, lint, tests, and build passed. Reddit playtesting remains outstanding. G5-G8 remain future work. PR #19 remains a draft and has not been merged or deployed.
