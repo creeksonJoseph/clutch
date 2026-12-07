@@ -45,7 +45,7 @@ Navigation supports the game. It should not make the player feel like they are b
 
 The nest contains four genuine host eggs and one forgery. Genuine eggs are generated from the current host signature with natural variation. The forgery comes from the generation's available player or rival pool.
 
-The player should be able to compare eggs and understand the visual clues. The current implementation supports selecting one egg and receiving a tell after the verdict. Future investigation actions should only be added if they create meaningful deduction rather than extra clicks.
+The player selects an egg and may spend one close look per nest to compare its strongest trait deviation against the genuine host clutch. The clue gives useful evidence without revealing whether the egg is fake. The player then accuses the selected egg. This turns a blind tap into a small deduction decision without adding a long tutorial or multiple layers of controls.
 
 A reveal should:
 - clearly show whether the player caught the forgery,
@@ -114,7 +114,8 @@ Community outcomes should influence future host signatures. If a particular trai
 Target a cohesive, illustrated storybook nature aesthetic:
 - eggs visibly resting in nests rather than presented like catalogue products,
 - expressive bird characters integrated into the world,
-- tactile egg selection and clear feedback,
+- a compact game dock with custom SVG navigation icons rather than a website-style tab bar,
+- tactile egg selection and a one-use close-look clue,
 - satisfying reveal and forge transitions,
 - subtle ambient movement that does not compete with the task,
 - responsive layouts that preserve the nest and controls on small screens,
@@ -124,14 +125,19 @@ The cuckoo mascot is a guide and emotional reaction, not the main attraction. Ke
 
 ## Current implementation versus target
 
-The existing implementation already provides:
+The current branch provides:
 - generated genuine host eggs and a generation host signature,
-- one forged egg among four genuine eggs in an investigation nest,
-- a three-investigation introductory flow,
-- an egg forge using host eggs as reference,
+- one forged egg among four genuine eggs in each investigation nest,
+- repeatable three-investigation brood cycles and one new forgery per cycle,
+- unique multi-egg ownership, individual inspection stats, and a bounded egg history,
+- rival-pool replenishment when unseen eggs run out,
+- a one-use close-look clue before each verdict,
+- an egg forge using genuine host eggs as reference,
 - named rival forgeries and automated rival inspections,
-- personal egg results, a human Hall, a separate rival board, and an evolution view,
-- an animated cuckoo guide and clearer screen instructions.
+- personal egg results, a human Hall aggregated by player, a separate rival board, and an evolution view,
+- a compact custom-icon game dock, illustrated nest scene, animated cuckoo guide, and clearer screen instructions.
+
+Automated CI has passed for the repeatable gameplay and game-shell checkpoints. Reddit playtesting is still required.
 
 The current branch implements repeatable three-investigation brood cycles, one forgery per cycle, multiple unique eggs per player, rival-pool replenishment, and player-level Hall aggregation. CI and Reddit playtesting are still required. Event modes, player rematches, mastery achievements, deeper investigation tools, and a more immersive visual world remain target work.
 
