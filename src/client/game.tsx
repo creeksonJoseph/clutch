@@ -17,6 +17,34 @@ import { HallOfForgers, EvolutionPage } from './components/CommunityPages';
 
 type Destination = 'nest' | 'egg' | 'hall' | 'evolution';
 
+function GameDockIcon({ name }: { name: Destination }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {name === 'nest' && <>
+        <path d="M3 14c2.2 3.7 5.2 5.5 9 5.5s6.8-1.8 9-5.5" />
+        <path d="M5 12c2.3-1.8 4.7-2.7 7-2.7s4.7.9 7 2.7" />
+        <path d="m7 15.5-2 2M11 16l-1 3M15 16l1 3M19 15.5l2 2" />
+      </>}
+      {name === 'egg' && <>
+        <path d="M12 3c4.3 0 7 6.3 7 11.2a7 7 0 0 1-14 0C5 9.3 7.7 3 12 3Z" />
+        <circle cx="9" cy="11" r=".7" fill="currentColor" stroke="none" />
+        <circle cx="14.5" cy="15" r=".7" fill="currentColor" stroke="none" />
+        <circle cx="11" cy="17" r=".7" fill="currentColor" stroke="none" />
+      </>}
+      {name === 'hall' && <>
+        <path d="M8 4h8v4a4 4 0 0 1-8 0V4Z" />
+        <path d="M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4" />
+        <path d="M12 12v5M8 20h8M10 17h4" />
+      </>}
+      {name === 'evolution' && <>
+        <path d="M12 21v-8" />
+        <path d="M12 13c-5 0-8-3-8-8 5 0 8 3 8 8Z" />
+        <path d="M12 16c0-5 3-8 8-8 0 5-3 8-8 8Z" />
+      </>}
+    </svg>
+  );
+}
+
 export const Game = () => {
   const { screen, init, judgeResult, judging, pick, error, nest, startRound, judge, loadInit, round } = useGame();
   const [destination, setDestination] = useState<Destination>('nest');
@@ -57,11 +85,11 @@ export const Game = () => {
   const dock = (
     <nav className="game-dock" aria-label="Game sections">
       {([
-        ['nest', '🪺', 'Nest'],
-        ['egg', '🥚', 'Your Egg'],
-        ['hall', '🏆', 'Hall'],
-        ['evolution', '🌿', 'Evolution'],
-      ] as [Destination, string, string][]).map(([id, symbol, label]) => (
+        ['nest', 'Nest'],
+        ['egg', 'Your Egg'],
+        ['hall', 'Hall'],
+        ['evolution', 'Evolution'],
+      ] as [Destination, string][]).map(([id, label]) => (
         <button
           key={id}
           type="button"
@@ -69,7 +97,7 @@ export const Game = () => {
           aria-current={activeDestination === id ? 'page' : undefined}
           className={activeDestination === id ? 'game-dock-item active' : 'game-dock-item'}
         >
-          <span className="game-dock-icon" aria-hidden="true">{symbol}</span>
+          <span className="game-dock-icon"><GameDockIcon name={id} /></span>
           <span>{label}</span>
         </button>
       ))}
