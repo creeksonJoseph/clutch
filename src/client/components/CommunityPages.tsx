@@ -174,8 +174,8 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="py-1"><p className="text-xl font-semibold">{data.generation.forgeries}</p><p className="text-xs text-ink-soft">Forgeries</p></div>
-            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.judgments}</p><p className="text-xs text-ink-soft">Inspections</p></div>
-            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{Math.round(data.generation.catchRate * 100)}%</p><p className="text-xs text-ink-soft">Caught</p></div>
+            <div className="py-1"><p className="text-xl font-semibold">{data.generation.judgments}</p><p className="text-xs text-ink-soft">Inspections</p></div>
+            <div className="py-1"><p className="text-xl font-semibold">{Math.round(data.generation.catchRate * 100)}%</p><p className="text-xs text-ink-soft">Caught</p></div>
           </div>
         </section>
       )}
