@@ -43,10 +43,19 @@ export type InitResponse = {
   postUrl: string;
 };
 
+export type RivalSpotlightChallenge = {
+  id: 'rival-spotlight';
+  rivalId: string;
+  rivalName: string;
+  title: string;
+  prompt: string;
+};
+
 export type RoundResponse = {
   roundId: string;
   nest: number;
   eggs: unknown[];
+  challenge?: RivalSpotlightChallenge;
 };
 
 export type JudgeRequest = { roundId: string; pick: number };
@@ -56,6 +65,7 @@ export type JudgeResponse = {
   caught: boolean;
   tell: { trait: string; text: string } | null;
   forger: { name: string | null; isBot: boolean; familiar?: boolean };
+  challengeResult?: { success: boolean; rivalName: string };
   forgeryStats: { shown: number; caught: number };
   progress: Progress;
 };
@@ -108,6 +118,7 @@ export type ResultsResponse = {
   botInspections?: BotInspectionSummary[];
   botBoard?: BotRival[];
   rivalRecords?: PlayerRivalRecord[];
+  challengeWins?: number;
 };
 
 export type ForgeRecord = {
