@@ -1,10 +1,44 @@
 import { mulberry32, hashString, gaussian } from './rng';
 import { TRAITS, TRAIT_BY_ID, extractTraits, zScore, type TraitId } from './traits';
 import type { Signature } from './signature';
+import type { EvolutionChange } from './types';
 import { computeRef } from './signature';
 import { evolutionNote } from './copy';
 
 export type EvolutionInput = { egg: unknown; shown: number; caught: number };
+export function compareSignatures(previous: Signature, current: Signature): EvolutionChange[] {
+  const changes = TRAITS.map((def) => {
+    const before = previous.traits[def.id]!;
+    const after = current.traits[def.id]!;
+    let meanDelta = after.mean - before.mean;
+    if (def.id === 'baseHue') meanDelta = ((meanDelta + 540) % 360) - 180;
+    const spreadDelta = after.spread - before.spread;
+    const range = def.max - def.min;
+    const meanStrength = Math.abs(meanDelta) / range;
+    const spreadStrength = Math.abs(spreadDelta) / range;
+    const strength = Math.max(meanStrength, spreadStrength);
+    if (strength < 0.005) return null;
+
+    let description: string;
+    if (spreadStrength >= meanStrength && spreadStrength >= 0.005) {
+      description = spreadDelta < 0
+        ? `${def.label[0]!.toUpperCase()}${def.label.slice(1)} is becoming more consistent.`
+        : `More variation is appearing in ${def.label}.`;
+    } else if (def.id === 'baseHue') {
+      description = `The average base colour shifted by ${Math.round(Math.abs(meanDelta))}°.`;
+    } else {
+      description = `${def.label[0]!.toUpperCase()}${def.label.slice(1)} ${meanDelta > 0 ? 'increased' : 'decreased'}.`;
+    }
+
+    return { id: def.id, label: def.label, description, strength };
+  });
+
+  return changes
+    .filter((change): change is EvolutionChange => change !== null)
+    .sort((a, b) => b.strength - a.strength)
+    .slice(0, 3);
+}
+
 
 export function pearson(x: number[], y: number[]): number {
   const n = x.length;
