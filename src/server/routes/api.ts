@@ -693,6 +693,12 @@ api.get('/results', async (c) => {
       myEgg,
       myEggs,
       challengeWins: parseInt(profile.challengeWins ?? '0', 10),
+      masteryStats: {
+        judged: parseInt(profile.judged ?? '0', 10),
+        caught: parseInt(profile.caught ?? '0', 10),
+        mineShown: parseInt(profile.mineShown ?? '0', 10),
+        mineFooled: parseInt(profile.mineFooled ?? '0', 10),
+      },
       progress: { judged, caught, forged, nextNest: brood.cycleJudged >= 3 ? null : brood.cycleJudged + 1, cycle: brood.cycle, cycleJudged: brood.cycleJudged },
       streak,
       tier,
