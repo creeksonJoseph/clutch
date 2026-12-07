@@ -65,8 +65,9 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 
 ## Next implementation phases
 
-- [ ] Gameplay Phase 0: Design the repeatable session and data model. Preserve daily generation/evolution boundaries while allowing more than three investigations and more than one forgery. Prevent duplicate judgments and self-inspection; ensure the player always has an available activity.
-- [ ] Gameplay Phase 1: Implement repeatable investigation and forging. Replace the hard stop after three nests and one forgery with a clear ongoing loop and a sensible activity cadence.
+- [x] Gameplay Phase 0: Audit current round/forge limits and document the repeatable brood-cycle model, multi-egg ownership, pool replenishment, player-level Hall aggregation, streak boundaries, and migration compatibility in [REPEATABLE_GAMEPLAY_DESIGN.md](REPEATABLE_GAMEPLAY_DESIGN.md).
+- [ ] Gameplay Phase 1: Implement repeatable investigation and forging. Preserve daily generation/evolution boundaries while allowing more than three investigations and more than one forgery. Prevent duplicate judgments and self-inspection; ensure the player always has an available activity.
+
 - [ ] Gameplay Phase 2: Rework The Nest as the immersive home screen. Make the next playable activity obvious and remove dead-end completion states.
 - [ ] Gameplay Phase 3: Improve investigation feedback and reveal moments. Keep clues understandable and useful.
 - [ ] Gameplay Phase 4: Deepen rival identities using real behaviour and recorded encounters. Explore player rematches without fabricating history.
