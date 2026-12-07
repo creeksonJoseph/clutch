@@ -35,13 +35,16 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 
 ## Current implementation limitations
 
-Gameplay G1 code and automated CI are complete: three-investigation brood cycles repeat, each brood unlocks another egg, old eggs and stats persist, the rival pool replenishes, self-inspection is rejected, and the Hall aggregates multiple eggs by player. Reddit playtesting is still required.
+Gameplay G1-G7 code and automated CI are complete:
+- Repeatable three-nest brood cycles, multiple eggs per generation, preserved egg history, pool replenishment, self-inspection protection, and player-level Hall aggregation.
+- The Nest is the primary home, with a custom-icon game dock, illustrated nest scene, and visible brood progress.
+- One close-look deduction clue per nest, followed by a player accusation and reveal.
+- Six named rivals, four eggs each, personal encounter records, fresh rematches, and illustrated rival styles.
+- A rotating Rival Spotlight challenge with one attempt per generation and a persistent win count.
+- Side-by-side previous/current genuine clutches and explanations of actual trait changes.
+- Lifetime Detective and Forger mastery tracks with skill-based titles and clear next milestones.
 
-Gameplay G2 code and automated CI are complete: the game now uses a compact custom-icon dock, an illustrated nest scene, and visible brood progress. The Nest remains the default play destination.
-
-Gameplay G3 code and CI are complete: each nest offers one close-look clue, compares the selected egg with the genuine host clutch, and still requires the player to accuse an egg. The clue is tested for strong deviations, matching eggs, and hue wrap-around.
-
-Gameplay G4 code and CI are complete: each named rival has four distinct eggs per generation, the game records player-specific encounters, the next brood can bring back a familiar rival with a fresh egg, and the Hall shows actual caught/fooled rivalry records. Reddit playtesting is still required. Events, mastery achievements, deeper evolution gameplay, and expanded visual-world polish remain future work.
+G8 adds custom illustrated rival portraits to the Hall, challenge banner, and verdict reveal. Its CI run is pending. Reddit playtesting is still required; no live Reddit playtest has been claimed.
 
 ## Agreed gameplay direction
 
@@ -65,7 +68,7 @@ Product priorities:
 6. Make evolution visibly and mechanically affect the ecosystem.
 7. Add mastery titles and achievements tied to demonstrated skill.
 
-Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspection, The Old Nest, and Cuckoo Invasion. These are ideas, not implemented features.
+Implemented event: Rival Spotlight, rotating the featured rival by generation. Future challenge concepts include Perfect Imitation, Brood Panic, Blind Inspection, The Old Nest, and Cuckoo Invasion.
 
 ## Next implementation phases
 
@@ -76,9 +79,9 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 - [x] Gameplay Phase 3 (G3): One-use close-look clue per nest, compared against the genuine host clutch, followed by a player accusation. Tests and CI passed.
 - [x] Gameplay Phase 4 (G4): Each named rival has a clutch of eggs; player-specific caught/fooled history, fresh rematch selection, familiar-rival reveal, and rivalry UI are implemented. Tests and CI passed.
 - [x] Gameplay Phase 5 (G5): Rival Spotlight challenge rotates by generation, selects a real hidden-rival egg, allows one attempt, reports the outcome, and tracks wins. Tests and CI passed.
-- [ ] Gameplay Phase 6 (G6): Show previous and current genuine clutches side by side, explain the strongest trait changes, and keep future nests tied to the evolved signature. Code is implemented; CI pending.
-- [ ] Gameplay Phase 7 (G7): Lifetime Detective and Forger mastery tracks with earned titles, clear next milestones, and accuracy requirements. Code is implemented; CI pending.
-- [ ] Gameplay Phase 8: Cohesive visual polish, motion, accessibility, and full journey verification.
+- [x] Gameplay Phase 6 (G6): Show previous and current genuine clutches side by side, explain the strongest trait changes, and keep future nests tied to the evolved signature. Tests and CI passed.
+- [x] Gameplay Phase 7 (G7): Lifetime Detective and Forger mastery tracks with earned titles, clear next milestones, and accuracy requirements. Tests and CI passed.
+- [ ] Gameplay Phase 8 (G8): Custom illustrated portraits for all six rivals are integrated into the Hall, challenge, and reveal. CI pending; complete final responsive/accessibility review and Reddit playtest.
 
 ## CI log
 
