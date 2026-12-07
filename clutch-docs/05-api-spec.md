@@ -89,7 +89,7 @@ export type JudgeResponse = {
   correctIndex: number;
   caught: boolean;
   tell: { trait: TraitId; text: string } | null;   // the biggest giveaway of this forgery
-  forger: { name: string | null; isBot: boolean }; // name is null for bots
+  forger: { name: string | null; isBot: boolean; familiar?: boolean }; // familiar is true after a previous encounter with this named rival
   forgeryStats: { shown: number; caught: number }; // after this judgment
   progress: Progress;
 };
@@ -132,10 +132,14 @@ export type ResultsResponse = {
   tier: Tier;
   generation: { forgeries: number; judgments: number; catchRate: number };  // live numbers for this gen
   board: { name: string; foolRate: number; shown: number }[];               // Hall of Forgers, max 5, humans only
+  botBoard?: { id: string; name: string; title: string; style: string; foolRate: number; shown: number; isBot: true }[];
+  rivalRecords?: { id: string; name: string; title: string; style: string; encounters: number; caught: number; fooled: number; lastEncounter: number }[];
 };
 ```
 
-`board`: read all human forgery IDs from `gen:{gen}:humans`, aggregate shown/caught counts by author ID across all their eggs, apply the five-inspection threshold to the aggregate, sort by fool rate, and return at most five players. A player appears once even when they have multiple eggs. Rival standings remain separate.
+`board`: read all human forgery IDs from `gen:{gen}:humans`, aggregate shown/caught counts by author ID across all their eggs, apply the five-inspection threshold to the aggregate, sort by fool rate, and return at most five players. A player appears once even when they have multiple eggs.
+
+`botBoard`: aggregate inspection stats across all eggs belonging to each named rival personality. Return one entry per character, including their title and actual judging/forging style. `rivalRecords` contains only named rivals this player has actually encountered, with their personal encounter, caught, and fooled counts. A judge response marks `forger.familiar` when the player has encountered that rival before.
 
 ## Internal routes (called by Reddit, always POST)
 
