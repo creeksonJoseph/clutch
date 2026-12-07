@@ -116,6 +116,23 @@ export async function getPlayerRivalRecords(gen: number, uid: string): Promise<P
     .sort((a, b) => b.encounters - a.encounters || b.lastEncounter - a.lastEncounter);
 }
 
+export async function pickSpotlightForgery(
+  gen: number,
+  uid: string,
+  rivalId: string
+): Promise<ForgeRecord | null> {
+  const candidates = await redis.zRange(genForgeriesKey(gen), 0, -1);
+  const seen = await redis.hGetAll(genUserSeenKey(gen, uid));
+  for (const { member: id } of candidates) {
+    if (seen[id]) continue;
+    const raw = await redis.get(forgeKey(id));
+    if (!raw) continue;
+    const record = JSON.parse(raw) as ForgeRecord;
+    if (record.isBot && record.authorId === rivalId && record.egg) return record;
+  }
+  return null;
+}
+
 export async function pickForgery(
   gen: number,
   uid: string,
