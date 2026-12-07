@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { mulberry32, hashString } from '../../shared/rng';
 import { hueName } from '../../shared/copy';
 import { EggSvg } from './EggSvg';
+import { inspectEggAgainstClutch } from '../../shared/investigation';
 import type { Egg } from '../../shared/genome';
 
 type NestProps = {
   roundId: string;
   eggs: Egg[];
+  referenceEggs: Egg[];
   locked: boolean;
   onPick: (i: number) => void;
   reveal: null | { correctIndex: number; pick: number; caught: boolean };
@@ -26,6 +28,7 @@ const STROKE_COUNT = 40;
 export function Nest({
   roundId,
   eggs,
+  referenceEggs,
   locked,
   onPick,
   reveal,
@@ -33,6 +36,19 @@ export function Nest({
 }: NestProps) {
   const [phase, setPhase] = useState<'idle' | 'picked' | 'shaking' | 'cracking' | 'chick' | 'done'>('idle');
   const [crackProgress, setCrackProgress] = useState(0);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [inspectionUsed, setInspectionUsed] = useState(false);
+  const [inspectionClue, setInspectionClue] = useState<string | null>(null);
+
+  const inspectSelectedEgg = () => {
+    if (selectedIndex === null || inspectionUsed) return;
+    setInspectionClue(inspectEggAgainstClutch(eggs[selectedIndex]!, referenceEggs));
+    setInspectionUsed(true);
+  };
+
+  const accuseSelectedEgg = () => {
+    if (selectedIndex !== null) onPick(selectedIndex);
+  };
   const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
   const onRevealCompleteRef = useRef(onRevealComplete);
   useEffect(() => {
@@ -114,6 +130,7 @@ export function Nest({
   }
 
   return (
+    <>
     <div className="nest-stage relative w-full flex items-center justify-center" style={{ minHeight: 300 }}>
       <svg
         width="260"
@@ -127,7 +144,7 @@ export function Nest({
       {eggs.map((egg, i) => {
         const pos = POSITIONS[i]!;
         const isFake = reveal ? i === reveal.correctIndex : false;
-        const isPicked = reveal ? i === reveal.pick : false;
+        const isPicked = reveal ? i === reveal.pick : i === selectedIndex;
         let state = 'idle';
         if (reveal) {
           if (isFake) {
@@ -135,14 +152,17 @@ export function Nest({
           } else if (isPicked) {
             state = reveal.caught ? 'picked' : phase === 'chick' || phase === 'done' ? 'ejected' : 'picked';
           }
+        } else if (isPicked) {
+          state = 'picked';
         }
         const showChick = phase === 'chick' && isFake;
         const eggCracked = phase === 'cracking' || phase === 'chick' || phase === 'done';
         return (
           <button
             key={i}
-            onClick={() => !locked && !reveal && onPick(i)}
-            disabled={locked || !!reveal}
+            onClick={() => !locked && !reveal && (!inspectionUsed || selectedIndex === i) && setSelectedIndex(i)}
+            disabled={locked || !!reveal || (inspectionUsed && selectedIndex !== i)}
+            aria-pressed={selectedIndex === i}
             className="absolute p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-3"
             aria-label={`Egg ${i + 1} of 5, ${hueName(egg.baseHue)} egg`}
             style={{
@@ -166,5 +186,24 @@ export function Nest({
         );
       })}
     </div>
+    {selectedIndex !== null && !reveal && !locked && (
+      <section className="nest-inspection-panel" aria-live="polite">
+        <div className="nest-inspection-copy">
+          <span className="nest-inspection-label">{inspectionUsed ? 'FIELD NOTE' : 'ONE CLOSE LOOK'}</span>
+          <p>{inspectionClue ?? 'Choose one close look before you decide. You only get one per nest.'}</p>
+        </div>
+        <div className="nest-inspection-actions">
+          {!inspectionUsed && (
+            <button type="button" onClick={inspectSelectedEgg} className="nest-inspect-button">
+              🔎 Inspect egg
+            </button>
+          )}
+          <button type="button" onClick={accuseSelectedEgg} className="nest-accuse-button">
+            Accuse this egg
+          </button>
+        </div>
+      </section>
+    )}
+    </>
   );
 }
