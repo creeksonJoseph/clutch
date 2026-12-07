@@ -123,6 +123,7 @@ Target a cohesive, illustrated storybook nature aesthetic:
 - eggs visibly resting in nests rather than presented like catalogue products,
 - expressive bird characters integrated into the world, with six distinctive illustrated rival portraits,
 - a compact game dock with custom SVG navigation icons rather than a website-style tab bar,
+- custom illustrated portraits for the six familiar rivals in the Hall, challenge, verdict, and personal rivalry views,
 - tactile egg selection and a one-use close-look clue,
 - satisfying reveal and forge transitions,
 - subtle ambient movement that does not compete with the task,
