@@ -71,7 +71,7 @@ export function HallOfForgers() {
           </div>
           <ul className="flex flex-col gap-3">
             {data.rivalRecords!.map((rival) => (
-              <li key={rival.id} className="flex items-center gap-3 border-b border-straw pb-3">
+              <li key={rival.id} className="flex items-center gap-3 pb-1">
                 <RivalAvatar id={rival.id} size={44} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-center justify-between gap-3">
@@ -95,7 +95,7 @@ export function HallOfForgers() {
           </div>
           <ol className="flex flex-col gap-3">
             {rivals.map((rival, index) => (
-              <li key={rival.id} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
+              <li key={rival.id} className="flex items-center justify-between gap-3 pb-1">
                 <div className="flex min-w-0 items-center gap-3">
                   <RivalAvatar id={rival.id} size={46} />
                   <div className="min-w-0">
