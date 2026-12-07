@@ -16,7 +16,7 @@ The intended experience is repeatable. Completing an introductory set of nests i
 
 ## Current implementation status
 
-The current build includes the three-nest introductory flow, one forgery per player per generation, named rival forgeries and inspections, personal egg results, a human Hall of Forgers, a separate rival board, and an evolution view. The repeatable investigation/forging loop and the broader engagement systems are still being implemented.
+The current branch includes repeatable three-nest brood cycles, one forgery per cycle, unique multi-egg storage, fresh rival-pool replenishment, named rival inspections, personal egg history, a human Hall aggregated by player, a separate rival board, and an evolution view. CI and Reddit playtesting are still pending. Events, rematches, mastery progression, and deeper visual-world work remain future phases.
 
 See `clutch-docs/01-game-design.md` for the product vision, `docs/REPEATABLE_GAMEPLAY_DESIGN.md` for the repeatable-loop technical design, and `docs/PLAYER_JOURNEY_IMPLEMENTATION.md` for implementation status and the phased roadmap.
 
