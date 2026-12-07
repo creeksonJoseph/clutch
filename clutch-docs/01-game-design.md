@@ -116,7 +116,8 @@ Long-term titles should reward demonstrated skills, not purchases or arbitrary a
 Exact thresholds and anti-farming rules are not decided yet.
 
 ### Living evolution
-Community outcomes should influence future host signatures. If a particular trait repeatedly fools judges, the species should adapt in a visible and strategically meaningful way. Evolution must affect gameplay, not just a chart or decorative artwork.
+
+Community outcomes influence future host signatures. If a particular trait repeatedly fools judges, the species adapts in a visible and strategically meaningful way. The Evolution page now compares genuine host clutches from the current and previous generations, calls out the strongest trait changes, and keeps the catch-rate history. Evolution affects gameplay because the next generation's host eggs are sampled from the evolved signature, not just a chart or decorative artwork.
 
 ## Visual and interaction direction
 
