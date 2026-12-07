@@ -21,7 +21,7 @@ function MasteryCard({
   successLabel: string;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-straw bg-paper-2 p-3">
+    <div className="flex flex-col gap-2 py-2">
       <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{label}</p>
       <strong className="font-display text-base text-ink">{progress.currentTitle}</strong>
       {progress.next ? (
@@ -96,9 +96,9 @@ export function ResultCard({ init }: ResultCardProps) {
 
       <section aria-label="Your egg performance" className="flex flex-col gap-2">
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded bg-paper-2 p-3"><div className="text-2xl font-semibold">{fooled}</div><div className="text-xs text-ink-soft">Fooled</div></div>
-          <div className="rounded bg-paper-2 p-3"><div className="text-2xl font-semibold">{caught}</div><div className="text-xs text-ink-soft">Spotted</div></div>
-          <div className="rounded bg-paper-2 p-3"><div className="text-2xl font-semibold">{shown}</div><div className="text-xs text-ink-soft">Inspections</div></div>
+          <div className="py-1"><div className="text-2xl font-semibold">{fooled}</div><div className="text-xs text-ink-soft">Fooled</div></div>
+          <div className="py-1"><div className="text-2xl font-semibold">{caught}</div><div className="text-xs text-ink-soft">Spotted</div></div>
+          <div className="py-1"><div className="text-2xl font-semibold">{shown}</div><div className="text-xs text-ink-soft">Inspections</div></div>
         </div>
         {shown === 0 && <p className="text-sm text-ink-soft text-center">Your egg is waiting for its first inspection. Check back as the flock finds it.</p>}
         {shown > 0 && <p className="text-xs text-ink-soft text-center">Your fool rate is based on {shown} {shown === 1 ? 'inspection' : 'inspections'} so far.</p>}
