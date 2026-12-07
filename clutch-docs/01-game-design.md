@@ -76,11 +76,17 @@ The existing named personalities are a foundation:
 
 Give rivals recognisable tendencies through their actual judging behaviour. For example, a rival may pay closer attention to speckle patterns or be more forgiving of colour variation. Their displayed records and reactions must be based on real recorded game outcomes.
 
-Longer-term direction:
-- recognisable rival profiles and recent encounters,
+Implemented on this branch:
+- each of the six named rivals lays a clutch of four distinct eggs per generation,
+- rival standings aggregate inspections across that character's eggs,
+- players get personal encounter records showing how often they caught or were fooled by each rival,
+- the first nest of a new brood prioritises a fresh egg from a rival the player has actually encountered,
+- reveals acknowledge when the player has faced that rival before.
+
+Future direction:
+- richer character reactions that acknowledge genuine previous outcomes,
 - player-to-player rematches and head-to-head records,
-- rival reactions that acknowledge genuine previous outcomes,
-- separate rival standings from the human Hall.
+- longer-term rival reputations across generations.
 
 Do not add fake memories, fake social proof, or claims that a character is a human player.
 
