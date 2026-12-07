@@ -254,6 +254,43 @@ describe('forging', () => {
     expect(nextRound.json.nest).toBe(1);
   });
 
+  it('tracks familiar rivals and brings back a fresh egg for a rematch', async () => {
+    const post = await openGeneration(0);
+    const firstRound = await call('alice', post, 'GET', '/api/round');
+    const firstRoundRecord = JSON.parse((await redis.get(`round:${firstRound.json.roundId}`)) ?? '{}');
+    const firstRivalEgg = JSON.parse((await redis.get(`forge:${firstRoundRecord.forgeId}`)) ?? '{}');
+    expect(firstRivalEgg.isBot).toBe(true);
+
+    const firstVerdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: firstRound.json.roundId,
+      pick: 0,
+    });
+    expect(firstVerdict.json.forger.familiar).toBe(false);
+
+    for (let i = 0; i < 2; i++) {
+      const round = await call('alice', post, 'GET', '/api/round');
+      await call('alice', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
+    }
+    await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+
+    const rematchRound = await call('alice', post, 'GET', '/api/round');
+    const rematchRoundRecord = JSON.parse((await redis.get(`round:${rematchRound.json.roundId}`)) ?? '{}');
+    const rematchEgg = JSON.parse((await redis.get(`forge:${rematchRoundRecord.forgeId}`)) ?? '{}');
+    expect(rematchEgg.authorId).toBe(firstRivalEgg.authorId);
+    expect(rematchEgg.id).not.toBe(firstRivalEgg.id);
+
+    const rematchVerdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: rematchRound.json.roundId,
+      pick: 0,
+    });
+    expect(rematchVerdict.json.forger.familiar).toBe(true);
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.rivalRecords).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: firstRivalEgg.authorId, encounters: 2 }),
+    ]));
+  });
+
   it('replenishes rival eggs after a player has seen the original pool', async () => {
     const post = await openGeneration(0);
     await redis.hSet('gen:0:u:alice:seen', Object.fromEntries(
