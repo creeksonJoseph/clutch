@@ -105,7 +105,7 @@ export const Splash = () => {
         <Clutch eggs={init.clutch as never[]} size={32} wobble />
       </div>
       <h1 className="text-4xl font-display font-semibold text-center text-ink">Clutch</h1>
-      <p className="text-sm text-center text-ink-soft">A cuckoo hid a fake in the nest.</p>
+      <p className="text-sm text-center text-ink-soft">Find the egg that doesn't belong.</p>
       <div className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">
         Generation {init.gen}
       </div>
