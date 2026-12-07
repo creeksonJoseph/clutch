@@ -1,3 +1,5 @@
+import type { TraitId } from './traits';
+
 export type ErrorResponse = { status: 'error'; message: string };
 
 export type Progress = {
@@ -26,7 +28,7 @@ export type HistoryItem = {
 
 export type Tier = 'Hatchling' | 'Nestling' | 'Drongo' | 'Cuckoo Finch' | 'Master Mimic';
 
-export type EvolutionChange = { id: string; label: string; description: string; strength: number };
+export type EvolutionChange = { id: TraitId; label: string; description: string; strength: number };
 
 export type InitResponse = {
   gen: number;
