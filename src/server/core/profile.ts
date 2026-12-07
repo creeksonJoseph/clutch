@@ -10,13 +10,11 @@ export async function completeDay(
   const lastGen = parseInt(profile.lastGen ?? '-1', 10);
   let streak = parseInt(profile.streak ?? '0', 10);
 
-  if (!archive) {
-    if (lastGen !== gen) {
-      if (lastGen === gen - 1) {
-        streak += 1;
-      } else {
-        streak = 1;
-      }
+  if (!archive && lastGen !== gen) {
+    if (lastGen === gen - 1) {
+      streak += 1;
+    } else {
+      streak = 1;
     }
     await redis.hSet(userProfileKey(uid), {
       streak: String(streak),
