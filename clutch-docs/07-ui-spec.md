@@ -129,7 +129,8 @@ Order, top to bottom:
 1. The latest egg, large and slightly tilted, with its own inspection stats.
 2. Fool rate and inspection count, with a waiting state before the first inspection.
 3. A bounded history of the player's five most recent earlier eggs, each with its own fooled and inspected counts.
-4. Generation-wide investigation total, current brood progress, daily streak, and title.
+4. Generation-wide investigation total, current brood progress, daily streak, Spotlight wins, and title.
+5. Two skill mastery tracks: Detective and Forger. Each shows the earned title, next milestone, sample count, and required success rate.
 5. Recent rival verdicts for the latest egg, based on actual inspections.
 
 Hall and Evolution are separate destinations in the game dock. Do not embed a leaderboard or an unbounded inspector feed in Your Egg.
