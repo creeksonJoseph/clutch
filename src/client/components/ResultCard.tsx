@@ -10,7 +10,7 @@ type ResultCardProps = { init: InitResponse };
 export function ResultCard({ init }: ResultCardProps) {
   const { myEgg: initMyEgg, progress: initProgress, streak: initStreak, tier: initTier, subreddit, postUrl } = init;
   const [data, setData] = useState<ResultsResponse>({
-    myEgg: initMyEgg, progress: initProgress, streak: initStreak, tier: initTier,
+    myEgg: initMyEgg, myEggs: initMyEgg ? [initMyEgg] : [], progress: initProgress, streak: initStreak, tier: initTier,
     generation: { forgeries: 0, judgments: 0, catchRate: 0 }, board: [], botInspections: [], botBoard: [],
   });
   const [subPrompted, setSubPrompted] = useState(false);
@@ -77,11 +77,29 @@ export function ResultCard({ init }: ResultCardProps) {
         </section>
       )}
 
+      {data.myEggs && data.myEggs.length > 1 && (
+        <section className="flex flex-col gap-2 border-t border-straw pt-3" aria-labelledby="egg-history-heading">
+          <h3 id="egg-history-heading" className="text-base font-display font-semibold text-ink">Your earlier eggs</h3>
+          <ul className="flex flex-col gap-2">
+            {data.myEggs.slice(1, 5).map((egg, index) => (
+              <li key={egg.id ?? index} className="flex items-center justify-between gap-3 text-sm">
+                <span className="text-ink-soft">Egg {data.myEggs!.length - index - 1}</span>
+                <span className="font-medium">{egg.fooled} fooled · {egg.shown} inspected</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="flex flex-col gap-2 border-t border-straw pt-3" aria-labelledby="daily-record-heading">
-        <h3 id="daily-record-heading" className="text-base font-display font-semibold text-ink">Today's investigation</h3>
+        <h3 id="daily-record-heading" className="text-base font-display font-semibold text-ink">Your progress</h3>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-ink-soft">Fakes spotted</span>
-          <span className="font-semibold">{data.progress.caught} of 3</span>
+          <span className="text-ink-soft">Total investigations</span>
+          <span className="font-semibold">{data.progress.judged}</span>
+        </div>
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-ink-soft">Current brood</span>
+          <span className="font-semibold">{data.progress.cycleJudged ?? 0} of 3</span>
         </div>
         <div className="flex items-center justify-between text-sm">
           <span className="text-ink-soft">Streak</span><span className="font-semibold">{data.streak}</span>
