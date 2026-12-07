@@ -9,7 +9,6 @@ import {
   genUserOpenKey,
   userProfileKey,
   genUserCycleJudgedKey,
-  genUserCycleKey,
   genUserForgeIdKey,
 } from './keys';
 import { getBroodState } from './profile';
