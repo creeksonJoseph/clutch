@@ -142,3 +142,9 @@ html, body, #root {
   .nest-inspection-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .nest-inspect-button, .nest-accuse-button { padding: 0 6px; font-size: 11px; }
 }
+
+
+.spotlight-banner { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(168, 116, 47, 0.35); border-radius: 12px; background: linear-gradient(120deg, rgba(219, 180, 108, 0.2), rgba(232, 220, 195, 0.82)); color: var(--ink); text-align: center; animation: fade-in 180ms ease-out; }
+.spotlight-eyebrow { color: var(--rust); font-size: 9px; font-weight: 800; letter-spacing: 0.13em; }
+.spotlight-banner strong { font: 600 15px var(--font-display); }
+.spotlight-banner p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.35; }
