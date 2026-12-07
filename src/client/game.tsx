@@ -60,7 +60,7 @@ export const Game = () => {
         ['nest', '🪺', 'Nest'],
         ['egg', '🥚', 'Your Egg'],
         ['hall', '🏆', 'Hall'],
-        ['evolution', '🌿', 'Species'],
+        ['evolution', '🌿', 'Evolution'],
       ] as [Destination, string, string][]).map(([id, symbol, label]) => (
         <button
           key={id}
