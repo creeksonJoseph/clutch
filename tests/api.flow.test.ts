@@ -174,6 +174,7 @@ describe('forging', () => {
     const secondDailyProfile = await redis.hGetAll('user:alice:profile');
     expect(secondDailyProfile.days).toBe(firstDailyProfile.days);
     expect(secondDailyProfile.streak).toBe(firstDailyProfile.streak);
+    expect(secondDailyProfile.forged).toBe(firstDailyProfile.forged);
 
     const results = await call('alice', post, 'GET', '/api/results');
     expect(results.json.myEggs).toHaveLength(2);
