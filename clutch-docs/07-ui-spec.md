@@ -138,6 +138,15 @@ Hall and Evolution are separate destinations in the game dock. Do not embed a le
 
 Your Egg is a persistent destination, not an end screen. After forging, return the player to The Nest and start the next brood. Keep Hall and Evolution as separate destinations.
 
+### Rival Spotlight challenge
+
+- The first eligible nest in each generation can show a compact `TODAY'S DARE` banner.
+- The spotlight rotates through the six named rivals by generation. The banner names the rival whose fake is hidden in the nest, but never identifies the egg position.
+- The player uses the normal one-look investigation and must still accuse an egg.
+- A correct accusation shows `You beat {rival}'s challenge!`; an incorrect one shows `{rival} fooled you this time.`
+- Each player gets one spotlight attempt per generation. The challenge does not block the repeatable brood loop.
+- Your Egg shows the lifetime `Spotlight wins` count.
+
 ### Hall page
 
 - The human Hall ranks people, not individual eggs. Aggregate all eligible eggs by author and show one row per player.
