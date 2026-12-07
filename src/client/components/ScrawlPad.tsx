@@ -195,13 +195,13 @@ export function ScrawlPad({
         <button
           onClick={undo}
           disabled={strokes.length === 0}
-          className="text-xs border border-ink px-2 py-1 rounded disabled:opacity-40 cursor-pointer"
+          className="text-xs text-ink-soft underline underline-offset-4 disabled:opacity-40 cursor-pointer"
         >
           Undo
         </button>
         <button
           onClick={clear}
-          className="text-xs border border-ink px-2 py-1 rounded cursor-pointer"
+          className="text-xs text-ink-soft underline underline-offset-4 cursor-pointer"
         >
           Clear
         </button>
