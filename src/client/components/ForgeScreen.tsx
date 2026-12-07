@@ -78,7 +78,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
         </span>
         <div
           className="relative"
-          style={{ width: eggSize, height: eggHeight + 12, position: 'relative' }}
+          style={{ width: eggSize, height: eggHeight + 44, position: 'relative' }}
         >
           <div style={{ pointerEvents: 'none' }}>
             <EggSvg egg={egg} size={eggSize} label="Your forgery" />
