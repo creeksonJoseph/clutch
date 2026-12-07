@@ -35,7 +35,11 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 
 ## Current implementation limitations
 
-Gameplay Phase G1 now implements repeatable three-investigation brood cycles. After each brood, the player can lay another egg and is returned to The Nest. Generation-wide investigation totals remain intact, each egg has its own ID and inspection stats, old eggs are retained, and the rival pool replenishes when unseen eggs run out. The Hall now aggregates multiple eggs into one human player entry. G1 is awaiting CI and Reddit playtesting before it is marked complete.
+Gameplay G1 code and automated CI are complete: three-investigation brood cycles repeat, each brood unlocks another egg, old eggs and stats persist, the rival pool replenishes, self-inspection is rejected, and the Hall aggregates multiple eggs by player. Reddit playtesting is still required.
+
+Gameplay G2 code and automated CI are complete: the game now uses a compact custom-icon dock, an illustrated nest scene, and visible brood progress. The Nest remains the default play destination.
+
+Gameplay G3 adds one close-look clue per nest. It compares a selected egg against the genuine host clutch without revealing the answer. Its CI run is pending.
 
 The existing named rivals, automated inspections, human Hall, separate rival board, and generation evolution are foundations. Rich rival histories, rematches, events, mastery achievements, investigation tools, and deeper environmental animation have not yet been implemented.
 
@@ -66,10 +70,10 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 ## Next implementation phases
 
 - [x] Gameplay Phase 0: Audit current round/forge limits and document the repeatable brood-cycle model, multi-egg ownership, pool replenishment, player-level Hall aggregation, streak boundaries, and migration compatibility in [REPEATABLE_GAMEPLAY_DESIGN.md](REPEATABLE_GAMEPLAY_DESIGN.md).
-- [ ] Gameplay Phase 1 (G1): Code implemented on this branch. Automated CI and Reddit playtesting must pass before completion. The implementation supports multiple three-nest brood cycles, one new egg per cycle, unique multi-egg ownership, unseen-pool replenishment, self-inspection prevention, generation-wide no-repeat tracking, and player-level Hall aggregation.
+- [x] Gameplay Phase 1 (G1) implementation: repeatable three-nest brood cycles, one new egg per cycle, unique multi-egg ownership, unseen-pool replenishment, self-inspection prevention, generation-wide no-repeat tracking, and player-level Hall aggregation. CI passed; Reddit playtest remains pending.
 
-- [ ] Gameplay Phase 2: Rework The Nest as the immersive home screen. Make the next playable activity obvious and remove dead-end completion states.
-- [ ] Gameplay Phase 3: Improve investigation feedback and reveal moments. Keep clues understandable and useful.
+- [x] Gameplay Phase 2 (G2) implementation: The Nest is the default home, the generic top tab bar is replaced with a compact custom-icon game dock, the nest has an illustrated environment, and brood progress is visible. CI passed.
+- [ ] Gameplay Phase 3 (G3): Add a one-use close-look clue per nest, compare the selected egg against the genuine host clutch, then require the player to make the accusation. Code is implemented; CI pending.
 - [ ] Gameplay Phase 4: Deepen rival identities using real behaviour and recorded encounters. Explore player rematches without fabricating history.
 - [ ] Gameplay Phase 5: Add a first rotating challenge/event with a clear rule and meaningful gameplay variation.
 - [ ] Gameplay Phase 6: Connect evolution to visible changes in host eggs and actual future difficulty.
@@ -85,7 +89,9 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 | IA Phase 2 | `eafb052` | [Lint failed](https://github.com/creeksonJoseph/clutch/actions/runs/47862168135) |
 | IA Phase 3/4 | `68956bf` | [Lint failed](https://github.com/creeksonJoseph/clutch/actions/runs/47862345172) |
 | Corrected navigation and full IA implementation | `948ade1` / `95f7c5a` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47862852332) |
+| Gameplay G1 repeatable loop and regression tests | `240a987` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47928261519) |
+| Gameplay G2 game shell and illustrated nest | `d5557b1` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47928515348) |
 
 The earlier lint failures came from a synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
-The gameplay redesign above is approved product direction. G1 code is implemented but remains unverified until the current CI run and a Reddit playtest pass. G2-G8 are not implemented. PR #19 remains a draft and has not been merged or deployed.
+The gameplay redesign above is approved product direction. G1 and G2 code have passed CI; a Reddit playtest is still outstanding. G3 code is implemented and awaiting CI. G4-G8 remain future work. PR #19 remains a draft and has not been merged or deployed.
