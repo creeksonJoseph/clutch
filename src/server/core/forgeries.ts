@@ -1,8 +1,10 @@
 import { redis } from './redisClient';
-import type { ForgeRecord } from '../../shared/types';
+import type { BotRival, ForgeRecord } from '../../shared/types';
+import { BOT_PERSONALITY_BY_ID } from '../../shared/bots';
 import {
   forgeKey,
   forgeStatsKey,
+  genBotsKey,
   genForgeriesKey,
   genHumansKey,
   genUserSeenKey,
@@ -51,6 +53,32 @@ export async function getHallOfForgers(gen: number): Promise<HallOfForger[]> {
       b.foolRate - a.foolRate || b.shown - a.shown || a.name.localeCompare(b.name)
     )
     .slice(0, 5);
+}
+
+export async function getBotRivals(gen: number): Promise<BotRival[]> {
+  const botsMap = await redis.hGetAll(genBotsKey(gen));
+  const entries = await Promise.all(
+    Object.entries(botsMap).map(async ([forgeId, botId]) => {
+      const personality = BOT_PERSONALITY_BY_ID[botId];
+      if (!personality) return null;
+      const stats = await redis.hGetAll(forgeStatsKey(forgeId));
+      const shown = parseInt(stats.shown ?? '0', 10);
+      const caught = parseInt(stats.caught ?? '0', 10);
+      const foolRate = shown > 0 ? Math.max(0, Math.min(1, (shown - caught) / shown)) : 0.5;
+      return {
+        id: personality.id,
+        name: personality.name,
+        title: personality.title,
+        foolRate,
+        shown,
+        isBot: true as const,
+      };
+    })
+  );
+
+  return entries
+    .filter((entry): entry is BotRival => entry !== null)
+    .sort((a, b) => b.foolRate - a.foolRate || b.shown - a.shown || a.name.localeCompare(b.name));
 }
 
 export async function pickForgery(

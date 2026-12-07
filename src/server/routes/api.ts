@@ -12,9 +12,9 @@ import type {
   Tier,
 } from '../../shared/types';
 import { getOrCreateSignature } from '../core/generation';
-import { getHallOfForgers, pickForgery, storeForgery } from '../core/forgeries';
+import { getBotRivals, getHallOfForgers, pickForgery, storeForgery } from '../core/forgeries';
 import { seedBots } from '../core/bots';
-import { processDueBotInspections } from '../core/botInspector';
+import { getBotInspectionLog, processDueBotInspections } from '../core/botInspector';
 import { recordJudgment } from '../core/rounds';
 import { completeDay } from '../core/profile';
 import { validateEgg, type Egg } from '../../shared/genome';
@@ -22,7 +22,9 @@ import { hostClutch, hostEgg, type Signature } from '../../shared/signature';
 import { mulberry32, hashString } from '../../shared/rng';
 import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
 import { tellText, computeTier } from '../../shared/copy';
+import { BOT_PERSONALITY_BY_ID } from '../../shared/bots';
 import {
+  botStatsKey,
   userProfileKey,
   forgeKey,
   genSeededKey,
@@ -386,6 +388,13 @@ api.post('/judge', async (c) => {
       isHumanAuthor, authorId, !caught
     );
 
+    if (forgeRecord.isBot && authorId && BOT_PERSONALITY_BY_ID[authorId]) {
+      await redis.hIncrBy(botStatsKey(authorId), 'shown', 1);
+      if (!caught) {
+        await redis.hIncrBy(botStatsKey(authorId), 'fooled', 1);
+      }
+    }
+
     await syncTierFlairIfChanged(userId, previousJudgeTier);
     if (isHumanAuthor && authorId && previousAuthorTier) {
       await syncTierFlairIfChanged(
@@ -579,7 +588,11 @@ api.get('/results', async (c) => {
       };
     }
 
-    const board = await getHallOfForgers(gen);
+    const [board, botBoard, botInspections] = await Promise.all([
+      getHallOfForgers(gen),
+      getBotRivals(gen),
+      forgeIdRaw ? getBotInspectionLog(forgeIdRaw) : Promise.resolve([]),
+    ]);
     const response: ResultsResponse = {
       myEgg,
       progress: { judged, caught, forged, nextNest: null },
@@ -587,6 +600,8 @@ api.get('/results', async (c) => {
       tier,
       generation,
       board,
+      botInspections,
+      botBoard,
     };
 
     return c.json<ResultsResponse>(response, 200);

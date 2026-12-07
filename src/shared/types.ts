@@ -65,6 +65,22 @@ export type ForgeResponse = {
   tier: Tier;
 };
 
+export type BotInspectionSummary = {
+  botId: string;
+  botName: string;
+  caught: boolean;
+  at: number;
+};
+
+export type BotRival = {
+  id: string;
+  name: string;
+  title: string;
+  foolRate: number;
+  shown: number;
+  isBot: true;
+};
+
 export type ResultsResponse = {
   myEgg: MyEgg | null;
   progress: Progress;
@@ -72,6 +88,8 @@ export type ResultsResponse = {
   tier: Tier;
   generation: { forgeries: number; judgments: number; catchRate: number };
   board: { name: string; foolRate: number; shown: number }[];
+  botInspections?: BotInspectionSummary[];
+  botBoard?: BotRival[];
 };
 
 export type ForgeRecord = {
