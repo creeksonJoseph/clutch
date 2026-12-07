@@ -254,6 +254,56 @@ describe('forging', () => {
     expect(nextRound.json.nest).toBe(1);
   });
 
+  it('offers one rotating rival spotlight challenge and records a win', async () => {
+    const post = await openGeneration(0);
+    const first = await call('alice', post, 'GET', '/api/round');
+    expect(first.json.challenge).toMatchObject({
+      id: 'rival-spotlight',
+      rivalId: 'bot-prof-peck',
+      rivalName: 'Professor Peck',
+    });
+
+    const resumed = await call('alice', post, 'GET', '/api/round');
+    expect(resumed.json.roundId).toBe(first.json.roundId);
+    expect(resumed.json.challenge).toEqual(first.json.challenge);
+
+    const roundRecord = JSON.parse((await redis.get(`round:${first.json.roundId}`)) ?? '{}');
+    const verdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: first.json.roundId,
+      pick: roundRecord.correctIndex,
+    });
+    expect(verdict.json.challengeResult).toEqual({
+      success: true,
+      rivalName: 'Professor Peck',
+    });
+
+    for (let i = 0; i < 2; i++) {
+      const round = await call('alice', post, 'GET', '/api/round');
+      expect(round.json.challenge).toBeUndefined();
+      await call('alice', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
+    }
+    await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    const nextBrood = await call('alice', post, 'GET', '/api/round');
+    expect(nextBrood.json.challenge).toBeUndefined();
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.challengeWins).toBe(1);
+  });
+
+  it('does not award a spotlight win when the rival fools the player', async () => {
+    const post = await openGeneration(1);
+    const round = await call('alice', post, 'GET', '/api/round');
+    const record = JSON.parse((await redis.get(`round:${round.json.roundId}`)) ?? '{}');
+    const wrongPick = (record.correctIndex + 1) % 5;
+    const verdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: round.json.roundId,
+      pick: wrongPick,
+    });
+    expect(verdict.json.challengeResult).toMatchObject({ success: false });
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.challengeWins).toBe(0);
+  });
+
   it('tracks familiar rivals and brings back a fresh egg for a rematch', async () => {
     const post = await openGeneration(0);
     const firstRound = await call('alice', post, 'GET', '/api/round');
