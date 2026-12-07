@@ -74,7 +74,8 @@ export function botJudge(
       const trait = chosen[j]!;
       const eggValue = Number((egg as Record<string, unknown>)[trait]) || 0;
       const refMean = (sig.ref[trait]?.mean ?? 0) as number;
-      oddness += weights[j]! * Math.abs(eggValue - refMean);    }
+      const spread = sig.traits[trait]?.spread ?? 1;
+      oddness += weights[j]! * Math.abs(eggValue - refMean) / Math.max(spread, 0.001);    }
     oddness += gaussian(rng) * (0.2 + 1.5 * (1 - skill));
     if (oddness > bestOddness) {
       bestOddness = oddness;
