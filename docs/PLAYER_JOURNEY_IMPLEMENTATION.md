@@ -95,6 +95,7 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 | Gameplay G4 rival identities, rematches, and personal records | `e63f6f4` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47930137964) |
 | Gameplay G5 Rival Spotlight challenge | `ea75fa2` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47930970089) |
 | Gameplay G6 visible species evolution | `3042bcd` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47931985020) |
+| Gameplay G7 skill mastery | `177e7e4` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47932435980) |
 
 The earlier lint failures came from a synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
