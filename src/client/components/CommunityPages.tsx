@@ -50,7 +50,7 @@ export function HallOfForgers() {
           {data.board.length > 0 && (
             <ol className="flex flex-col gap-3">
               {data.board.map((forger, index) => (
-                <li key={`${forger.name}-${index}`} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
+                <li key={`${forger.name}-${index}`} className="flex items-center justify-between gap-3 pb-1">
                   <div>
                     <p className="font-semibold text-ink">{index + 1}. {forger.name}</p>
                     <p className="text-xs text-ink-soft">{forger.shown} inspections</p>
@@ -64,14 +64,14 @@ export function HallOfForgers() {
       )}
 
       {data && (data.rivalRecords?.length ?? 0) > 0 && (
-        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="your-rivalries-heading">
+        <section className="flex flex-col gap-3 pt-1" aria-labelledby="your-rivalries-heading">
           <div>
             <h3 id="your-rivalries-heading" className="text-lg font-display font-semibold text-ink">Your rivalries</h3>
             <p className="text-xs text-ink-soft">Rivals you've actually faced. Fresh eggs from familiar rivals can find their way back to your nest.</p>
           </div>
           <ul className="flex flex-col gap-3">
             {data.rivalRecords!.map((rival) => (
-              <li key={rival.id} className="flex items-center gap-3 border-b border-straw pb-3">
+              <li key={rival.id} className="flex items-center gap-3 pb-1">
                 <RivalAvatar id={rival.id} size={44} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-center justify-between gap-3">
@@ -88,14 +88,14 @@ export function HallOfForgers() {
       )}
 
       {data && rivals.length > 0 && (
-        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="rivals-heading">
+        <section className="flex flex-col gap-3 pt-1" aria-labelledby="rivals-heading">
           <div>
             <h3 id="rivals-heading" className="text-lg font-display font-semibold text-ink">Rivals</h3>
             <p className="text-xs text-ink-soft">Familiar faces competing to make the most convincing eggs.</p>
           </div>
           <ol className="flex flex-col gap-3">
             {rivals.map((rival, index) => (
-              <li key={rival.id} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
+              <li key={rival.id} className="flex items-center justify-between gap-3 pb-1">
                 <div className="flex min-w-0 items-center gap-3">
                   <RivalAvatar id={rival.id} size={46} />
                   <div className="min-w-0">
@@ -139,14 +139,14 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
         </div>
         <div className={previousClutch.length > 0 ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'}>
           {previousClutch.length > 0 && (
-            <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
+            <div className="flex flex-col gap-2">
               <p className="text-xs font-semibold text-ink-soft">Generation {generation - 1}</p>
               <div className="grid grid-cols-2 gap-1 justify-items-center">
                 {previousClutch.map((egg, index) => <EggSvg key={`previous-${index}`} egg={egg as never} size={54} label={`Previous host egg ${index + 1}`} />)}
               </div>
             </div>
           )}
-          <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
+          <div className="flex flex-col gap-2">
             <p className="text-xs font-semibold text-ink">Generation {generation}</p>
             <div className="grid grid-cols-2 gap-1 justify-items-center">
               {currentClutch.map((egg, index) => <EggSvg key={`current-${index}`} egg={egg as never} size={54} label={`Current host egg ${index + 1}`} />)}
@@ -155,7 +155,7 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
         </div>
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-straw pt-4" aria-labelledby="adaptations-heading">
+      <section className="flex flex-col gap-2 pt-1" aria-labelledby="adaptations-heading">
         <h3 id="adaptations-heading" className="text-lg font-display font-semibold text-ink">What changed</h3>
         {changes.length > 0
           ? <ul className="flex flex-col gap-2">{changes.map((change) => <li key={change.id} className="flex gap-2 text-sm text-ink"><span className="text-moss" aria-hidden="true">↗</span><span>{change.description}</span></li>)}</ul>
@@ -167,15 +167,15 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
         : <p className="text-sm text-ink-soft">Generation history will appear as the species adapts.</p>}
       {error && <p className="text-sm text-rust" role="alert">Generation details couldn't load. Try again in a moment.</p>}
       {data?.generation && (
-        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="generation-stats-heading">
+        <section className="flex flex-col gap-3 pt-1" aria-labelledby="generation-stats-heading">
           <div>
             <h3 id="generation-stats-heading" className="text-lg font-display font-semibold text-ink">This generation</h3>
             <p className="text-xs text-ink-soft">A snapshot of how the flock is doing.</p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.forgeries}</p><p className="text-xs text-ink-soft">Forgeries</p></div>
-            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.judgments}</p><p className="text-xs text-ink-soft">Inspections</p></div>
-            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{Math.round(data.generation.catchRate * 100)}%</p><p className="text-xs text-ink-soft">Caught</p></div>
+            <div className="py-1"><p className="text-xl font-semibold">{data.generation.forgeries}</p><p className="text-xs text-ink-soft">Forgeries</p></div>
+            <div className="py-1"><p className="text-xl font-semibold">{data.generation.judgments}</p><p className="text-xs text-ink-soft">Inspections</p></div>
+            <div className="py-1"><p className="text-xl font-semibold">{Math.round(data.generation.catchRate * 100)}%</p><p className="text-xs text-ink-soft">Caught</p></div>
           </div>
         </section>
       )}

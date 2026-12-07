@@ -110,10 +110,10 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
             key={t.id}
             onClick={() => setTab(t.id)}
             aria-pressed={tab === t.id}
-            className={`h-10 px-3 rounded text-sm font-medium transition-colors ${
+            className={`h-9 px-3 text-sm font-medium transition-colors ${
               tab === t.id
-                ? 'bg-straw text-ink'
-                : 'bg-paper-2 text-ink border border-ink'
+                ? 'bg-ink text-paper'
+                : 'text-ink-soft hover:text-ink'
             }`}
           >
             {t.label}
@@ -194,7 +194,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
       <button
         onClick={layEgg}
         disabled={laying}
-        className="w-full h-12 rounded bg-ink text-paper text-sm font-semibold cursor-pointer disabled:opacity-50 transition-colors"
+        className="self-end h-10 px-4 bg-ink text-paper text-sm font-semibold cursor-pointer disabled:opacity-50 transition-colors"
       >
         {laying ? 'Laying...' : 'Lay egg'}
       </button>
