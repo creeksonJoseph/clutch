@@ -139,14 +139,14 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
         </div>
         <div className={previousClutch.length > 0 ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'}>
           {previousClutch.length > 0 && (
-            <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
+            <div className="flex flex-col gap-2">
               <p className="text-xs font-semibold text-ink-soft">Generation {generation - 1}</p>
               <div className="grid grid-cols-2 gap-1 justify-items-center">
                 {previousClutch.map((egg, index) => <EggSvg key={`previous-${index}`} egg={egg as never} size={54} label={`Previous host egg ${index + 1}`} />)}
               </div>
             </div>
           )}
-          <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
+          <div className="flex flex-col gap-2">
             <p className="text-xs font-semibold text-ink">Generation {generation}</p>
             <div className="grid grid-cols-2 gap-1 justify-items-center">
               {currentClutch.map((egg, index) => <EggSvg key={`current-${index}`} egg={egg as never} size={54} label={`Current host egg ${index + 1}`} />)}
@@ -173,7 +173,7 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
             <p className="text-xs text-ink-soft">A snapshot of how the flock is doing.</p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.forgeries}</p><p className="text-xs text-ink-soft">Forgeries</p></div>
+            <div className="py-1"><p className="text-xl font-semibold">{data.generation.forgeries}</p><p className="text-xs text-ink-soft">Forgeries</p></div>
             <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.judgments}</p><p className="text-xs text-ink-soft">Inspections</p></div>
             <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{Math.round(data.generation.catchRate * 100)}%</p><p className="text-xs text-ink-soft">Caught</p></div>
           </div>
