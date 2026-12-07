@@ -77,7 +77,7 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 - [x] Gameplay Phase 4 (G4): Each named rival has a clutch of eggs; player-specific caught/fooled history, fresh rematch selection, familiar-rival reveal, and rivalry UI are implemented. Tests and CI passed.
 - [x] Gameplay Phase 5 (G5): Rival Spotlight challenge rotates by generation, selects a real hidden-rival egg, allows one attempt, reports the outcome, and tracks wins. Tests and CI passed.
 - [ ] Gameplay Phase 6 (G6): Show previous and current genuine clutches side by side, explain the strongest trait changes, and keep future nests tied to the evolved signature. Code is implemented; CI pending.
-- [ ] Gameplay Phase 7: Add skill-based mastery milestones and achievements.
+- [ ] Gameplay Phase 7 (G7): Lifetime Detective and Forger mastery tracks with earned titles, clear next milestones, and accuracy requirements. Code is implemented; CI pending.
 - [ ] Gameplay Phase 8: Cohesive visual polish, motion, accessibility, and full journey verification.
 
 ## CI log
