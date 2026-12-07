@@ -20,11 +20,52 @@ import { hostClutch, hostEgg } from '../../shared/signature';
 import { mulberry32, hashString } from '../../shared/rng';
 import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
 import { tellText, computeTier } from '../../shared/copy';
+import { userProfileKey } from '../core/keys';
 
 type ErrorBody = { status: 'error'; message: string };
 
 function errResp(message: string): ErrorBody {
   return { status: 'error', message };
+}
+
+function profileTier(profile: Record<string, string>): Tier {
+  const days = parseInt(profile.days ?? '0', 10);
+  const judged = parseInt(profile.judged ?? '0', 10);
+  const caught = parseInt(profile.caught ?? '0', 10);
+  const mineShown = parseInt(profile.mineShown ?? '0', 10);
+  const mineFooled = parseInt(profile.mineFooled ?? '0', 10);
+
+  return computeTier(
+    days,
+    judged > 0 ? caught / judged : 0.5,
+    mineShown > 0 ? mineFooled / mineShown : 0.5
+  );
+}
+
+async function syncTierFlairIfChanged(
+  userId: string,
+  previousTier: Tier,
+  username?: string | null
+): Promise<void> {
+  try {
+    const profile = await redis.hGetAll(userProfileKey(userId));
+    const nextTier = profileTier(profile);
+    const subredditName = context.subredditName;
+    if (nextTier === previousTier || !subredditName) return;
+
+    const targetUsername = username === undefined
+      ? await reddit.getCurrentUsername()
+      : username;
+    if (!targetUsername) return;
+
+    await reddit.setUserFlair({
+      subredditName,
+      username: targetUsername,
+      text: nextTier,
+    });
+  } catch {
+    // Flair updates are best-effort and must not interrupt gameplay.
+  }
 }
 
 export const api = new Hono();
@@ -60,18 +101,9 @@ api.get('/init', async (c) => {
       const forged = !!forgeIdRaw;
       progress = { judged, caught, forged, nextNest: judged >= 3 ? null : judged + 1 };
 
-      const profile = await redis.hGetAll(`user:${userId}:profile`);
-      const days = parseInt(profile.days ?? '0', 10);
-      const judgedLifetime = parseInt(profile.judged ?? '0', 10);
-      const caughtLifetime = parseInt(profile.caught ?? '0', 10);
-      const mineShown = parseInt(profile.mineShown ?? '0', 10);
-      const mineFooled = parseInt(profile.mineFooled ?? '0', 10);
+      const profile = await redis.hGetAll(userProfileKey(userId));
       streak = parseInt(profile.streak ?? '0', 10);
-      tier = computeTier(
-        days,
-        judgedLifetime > 0 ? caughtLifetime / judgedLifetime : 0.5,
-        mineShown > 0 ? mineFooled / mineShown : 0.5
-      );
+      tier = profileTier(profile);
 
       if (forgeIdRaw) {
         const stats = await redis.hGetAll(`forge:${forgeIdRaw}:stats`);
@@ -256,11 +288,25 @@ api.post('/judge', async (c) => {
     const forgeRecord = JSON.parse(forgeRecordRaw ?? '{}');
 
     const caught = pick === round.correctIndex;
+    const previousJudgeTier = profileTier(await redis.hGetAll(userProfileKey(userId)));
+    const authorId = typeof forgeRecord.authorId === 'string' ? forgeRecord.authorId : null;
+    const previousAuthorTier = authorId
+      ? profileTier(await redis.hGetAll(userProfileKey(authorId)))
+      : null;
 
     const { progress, forgeryStats } = await recordJudgment(
       gen, userId, roundId, pick, round.correctIndex, round.forgeId,
-      !!forgeRecord.authorId, forgeRecord.authorId, !caught
+      !!authorId && !forgeRecord.isBot, authorId, !caught
     );
+
+    await syncTierFlairIfChanged(userId, previousJudgeTier);
+    if (authorId && previousAuthorTier) {
+      await syncTierFlairIfChanged(
+        authorId,
+        previousAuthorTier,
+        typeof forgeRecord.authorName === 'string' ? forgeRecord.authorName : null
+      );
+    }
 
     let tell: { trait: TraitId; text: string } | null = null;
     const eggTraits = extractTraits(forgeRecord.egg as { baseHue: number; baseSat: number; baseLight: number; speckleDensity: number; speckleSize: number; speckleDark: number; speckleSeed: number; ringStrength: number; scrawls: [number, number][][] });
@@ -336,15 +382,16 @@ api.post('/forge', async (c) => {
     const currentGenRaw = await redis.get('latest:gen');
     const currentGen = currentGenRaw ? parseInt(currentGenRaw, 10) : 0;
     const archive = gen < currentGen;
+    const previousTier = profileTier(await redis.hGetAll(userProfileKey(userId)));
 
-    const forgeId = `h-${gen}-${userId}`;
     let authorName: string | null = null;
     try {
       authorName = (await reddit.getCurrentUsername()) ?? null;
     } catch {
-      // Keep egg creation available if the username lookup fails.
+      // The forgery can still be stored if username lookup fails.
     }
 
+    const forgeId = `h-${gen}-${userId}`;
     const record = {
       id: forgeId,
       gen,
@@ -363,19 +410,11 @@ api.post('/forge', async (c) => {
     const { storeForgery } = await import('../core/forgeries');
     await storeForgery(record);
 
-      const { streak } = await completeDay(userId, gen, archive);
+    const { streak } = await completeDay(userId, gen, archive);
+    await syncTierFlairIfChanged(userId, previousTier);
 
-    const profile = await redis.hGetAll(`user:${userId}:profile`);
-    const days = parseInt(profile.days ?? '0', 10);
-    const judgedLifetime = parseInt(profile.judged ?? '0', 10);
-    const caughtLifetime = parseInt(profile.caught ?? '0', 10);
-    const mineShown = parseInt(profile.mineShown ?? '0', 10);
-    const mineFooled = parseInt(profile.mineFooled ?? '0', 10);
-    const tier = computeTier(
-      days,
-      judgedLifetime > 0 ? caughtLifetime / judgedLifetime : 0.5,
-      mineShown > 0 ? mineFooled / mineShown : 0.5
-    );
+    const profile = await redis.hGetAll(userProfileKey(userId));
+    const tier = profileTier(profile);
 
     const myEgg = {
       egg,
@@ -433,18 +472,9 @@ api.get('/results', async (c) => {
     const caught = caughtRaw ? parseInt(caughtRaw, 10) : 0;
     const forged = !!forgeIdRaw;
 
-    const profile = await redis.hGetAll(`user:${userId}:profile`);
-    const days = parseInt(profile.days ?? '0', 10);
-    const judgedLifetime = parseInt(profile.judged ?? '0', 10);
-    const caughtLifetime = parseInt(profile.caught ?? '0', 10);
-    const mineShown = parseInt(profile.mineShown ?? '0', 10);
-    const mineFooled = parseInt(profile.mineFooled ?? '0', 10);
+    const profile = await redis.hGetAll(userProfileKey(userId));
     const streak = parseInt(profile.streak ?? '0', 10);
-    const tier = computeTier(
-      days,
-      judgedLifetime > 0 ? caughtLifetime / judgedLifetime : 0.5,
-      mineShown > 0 ? mineFooled / mineShown : 0.5
-    );
+    const tier = profileTier(profile);
 
     const genStatsRaw = await redis.get(`gen:${gen}:summary`);
     let generation = { forgeries: 0, judgments: 0, catchRate: 0 };
