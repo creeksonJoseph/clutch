@@ -20,6 +20,7 @@ type Destination = 'nest' | 'egg' | 'hall' | 'evolution';
 export const Game = () => {
   const { screen, init, judgeResult, judging, pick, error, nest, startRound, judge, loadInit, round } = useGame();
   const [destination, setDestination] = useState<Destination>('nest');
+  const [hasNavigated, setHasNavigated] = useState(false);
   const [revealComplete, setRevealComplete] = useState(false);
   const handleRevealComplete = useCallback(() => setRevealComplete(true), []);
 
@@ -27,10 +28,6 @@ export const Game = () => {
   useEffect(() => {
     if (screen === 'judging' && init?.loggedIn && !round && !error) void startRound();
   }, [screen, init, round, error, startRound]);
-
-  useEffect(() => {
-    if (screen === 'result') setDestination('egg');
-  }, [screen]);
 
   if (error) return (
     <div className="flex flex-col items-center justify-center min-h-[100dvh] gap-4 p-4">
@@ -45,6 +42,11 @@ export const Game = () => {
   if (!init.loggedIn) return <div className="flex flex-col items-center justify-center min-h-[100dvh] gap-3 p-4"><h1 className="text-2xl font-display font-semibold text-ink">Clutch</h1><p className="text-sm text-ink-soft text-center">Log in to play today's nest.</p></div>;
 
   const completed = init.progress.judged >= 3 && init.progress.forged;
+  const activeDestination: Destination = completed && !hasNavigated ? 'egg' : destination;
+  const navigate = (next: Destination) => {
+    setHasNavigated(true);
+    setDestination(next);
+  };
   const header = (
     <>
       <header className="flex justify-between items-center">
@@ -55,16 +57,16 @@ export const Game = () => {
         {([
           ['nest', 'The Nest'], ['egg', 'Your Egg'], ['hall', 'Hall'], ['evolution', 'Evolution'],
         ] as [Destination, string][]).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setDestination(id)} aria-current={destination === id ? 'page' : undefined} className={destination === id ? 'journey-nav-item active' : 'journey-nav-item'}>{label}</button>
+          <button key={id} type="button" onClick={() => navigate(id)} aria-current={activeDestination === id ? 'page' : undefined} className={activeDestination === id ? 'journey-nav-item active' : 'journey-nav-item'}>{label}</button>
         ))}
       </nav>
     </>
   );
 
   let content;
-  if (destination === 'hall') content = <HallOfForgers />;
-  else if (destination === 'evolution') content = <EvolutionPage history={init.history} note={init.note} />;
-  else if (destination === 'egg') {
+  if (activeDestination === 'hall') content = <HallOfForgers />;
+  else if (activeDestination === 'evolution') content = <EvolutionPage history={init.history} note={init.note} />;
+  else if (activeDestination === 'egg') {
     content = completed
       ? <ResultCard init={init} />
       : <div className="flex flex-col gap-3"><h2 className="text-xl font-display font-semibold">Your egg</h2><p className="text-sm text-ink-soft">Finish today's nests and lay your forgery to see its inspections here.</p></div>;
@@ -73,11 +75,11 @@ export const Game = () => {
       <section className="flex flex-col items-center text-center gap-3 py-8">
         <h2 className="text-2xl font-display font-semibold">Today's nests are complete.</h2>
         <p className="text-sm text-ink-soft">You've investigated all three nests and laid your egg. You can follow its inspections or explore how the flock is changing.</p>
-        <button onClick={() => setDestination('egg')} className="h-10 rounded bg-ink px-4 text-paper text-sm font-semibold">See your egg</button>
+        <button onClick={() => navigate('egg')} className="h-10 rounded bg-ink px-4 text-paper text-sm font-semibold">See your egg</button>
       </section>
     );
   } else if (screen === 'forging') {
-    content = <ForgeScreen clutch={init.clutch as never[]} onLaid={() => { void loadInit(); setDestination('egg'); }} />;
+    content = <ForgeScreen clutch={init.clutch as never[]} onLaid={() => { void loadInit(); navigate('egg'); }} />;
   } else {
     const caught = judgeResult?.caught ?? false;
     content = (
