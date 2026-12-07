@@ -88,7 +88,7 @@ export function HallOfForgers() {
       )}
 
       {data && rivals.length > 0 && (
-        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="rivals-heading">
+        <section className="flex flex-col gap-3 pt-1" aria-labelledby="rivals-heading">
           <div>
             <h3 id="rivals-heading" className="text-lg font-display font-semibold text-ink">Rivals</h3>
             <p className="text-xs text-ink-soft">Familiar faces competing to make the most convincing eggs.</p>
@@ -155,7 +155,7 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
         </div>
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-straw pt-4" aria-labelledby="adaptations-heading">
+      <section className="flex flex-col gap-2 pt-1" aria-labelledby="adaptations-heading">
         <h3 id="adaptations-heading" className="text-lg font-display font-semibold text-ink">What changed</h3>
         {changes.length > 0
           ? <ul className="flex flex-col gap-2">{changes.map((change) => <li key={change.id} className="flex gap-2 text-sm text-ink"><span className="text-moss" aria-hidden="true">↗</span><span>{change.description}</span></li>)}</ul>
@@ -167,7 +167,7 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
         : <p className="text-sm text-ink-soft">Generation history will appear as the species adapts.</p>}
       {error && <p className="text-sm text-rust" role="alert">Generation details couldn't load. Try again in a moment.</p>}
       {data?.generation && (
-        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="generation-stats-heading">
+        <section className="flex flex-col gap-3 pt-1" aria-labelledby="generation-stats-heading">
           <div>
             <h3 id="generation-stats-heading" className="text-lg font-display font-semibold text-ink">This generation</h3>
             <p className="text-xs text-ink-soft">A snapshot of how the flock is doing.</p>
