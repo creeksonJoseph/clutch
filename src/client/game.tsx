@@ -99,7 +99,7 @@ export const Game = () => {
           className={activeDestination === id ? 'game-dock-item active' : 'game-dock-item'}
         >
           <span className="game-dock-icon"><GameDockIcon name={id} /></span>
-          <span>{label}</span>
+          <span className="game-dock-label">{label}</span>
         </button>
       ))}
     </nav>
@@ -165,7 +165,7 @@ export const Game = () => {
     );
   }
 
-  return <div className="height-grid game-shell">{header}<main className="game-main overflow-auto py-2">{content}</main>{dock}</div>;
+  return <div className="height-grid game-shell">{header}{dock}<main className="game-main">{content}</main></div>;
 };
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Game /></StrictMode>);
