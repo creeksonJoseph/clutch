@@ -12,7 +12,7 @@ import type {
   Tier,
 } from '../../shared/types';
 import { getOrCreateSignature } from '../core/generation';
-import { pickForgery } from '../core/forgeries';
+import { getHallOfForgers, pickForgery } from '../core/forgeries';
 import { recordJudgment } from '../core/rounds';
 import { completeDay } from '../core/profile';
 import { validateEgg, type Egg } from '../../shared/genome';
@@ -338,11 +338,18 @@ api.post('/forge', async (c) => {
     const archive = gen < currentGen;
 
     const forgeId = `h-${gen}-${userId}`;
+    let authorName: string | null = null;
+    try {
+      authorName = (await reddit.getCurrentUsername()) ?? null;
+    } catch {
+      // Keep egg creation available if the username lookup fails.
+    }
+
     const record = {
       id: forgeId,
       gen,
       authorId: userId,
-      authorName: null,
+      authorName,
       isBot: false,
       botSkill: null,
       egg,
@@ -450,13 +457,14 @@ api.get('/results', async (c) => {
       };
     }
 
+    const board = await getHallOfForgers(gen);
     const response: ResultsResponse = {
       myEgg,
       progress: { judged, caught, forged, nextNest: null },
       streak,
       tier,
       generation,
-      board: [],
+      board,
     };
 
     return c.json<ResultsResponse>(response, 200);

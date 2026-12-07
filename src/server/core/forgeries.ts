@@ -17,6 +17,42 @@ export async function storeForgery(rec: ForgeRecord): Promise<void> {
   }
 }
 
+export type HallOfForger = {
+  name: string;
+  foolRate: number;
+  shown: number;
+};
+
+export async function getHallOfForgers(gen: number): Promise<HallOfForger[]> {
+  const humans = await redis.hGetAll(genHumansKey(gen));
+  const ids = Object.keys(humans);
+  const entries = await Promise.all(ids.map(async (id) => {
+    const [raw, stats] = await Promise.all([
+      redis.get(forgeKey(id)),
+      redis.hGetAll(forgeStatsKey(id)),
+    ]);
+    if (!raw) return null;
+
+    const record = JSON.parse(raw) as ForgeRecord;
+    const shown = parseInt(stats.shown ?? '0', 10);
+    const caught = parseInt(stats.caught ?? '0', 10);
+    if (record.isBot || !record.authorId || shown < 5) return null;
+
+    return {
+      name: record.authorName?.trim() || 'Anonymous forger',
+      foolRate: Math.max(0, Math.min(1, (shown - caught) / shown)),
+      shown,
+    };
+  }));
+
+  return entries
+    .filter((entry): entry is HallOfForger => entry !== null)
+    .sort((a, b) =>
+      b.foolRate - a.foolRate || b.shown - a.shown || a.name.localeCompare(b.name)
+    )
+    .slice(0, 5);
+}
+
 export async function pickForgery(
   gen: number,
   uid: string,
