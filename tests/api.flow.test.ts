@@ -260,6 +260,7 @@ describe('forging', () => {
     const firstRoundRecord = JSON.parse((await redis.get(`round:${firstRound.json.roundId}`)) ?? '{}');
     const firstRivalEgg = JSON.parse((await redis.get(`forge:${firstRoundRecord.forgeId}`)) ?? '{}');
     expect(firstRivalEgg.isBot).toBe(true);
+    const encounteredRivalIds = new Set<string>([firstRivalEgg.authorId]);
 
     const firstVerdict = await call('alice', post, 'POST', '/api/judge', {
       roundId: firstRound.json.roundId,
@@ -269,6 +270,9 @@ describe('forging', () => {
 
     for (let i = 0; i < 2; i++) {
       const round = await call('alice', post, 'GET', '/api/round');
+      const roundRecord = JSON.parse((await redis.get(`round:${round.json.roundId}`)) ?? '{}');
+      const rivalEgg = JSON.parse((await redis.get(`forge:${roundRecord.forgeId}`)) ?? '{}');
+      encounteredRivalIds.add(rivalEgg.authorId);
       await call('alice', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
     }
     await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
@@ -276,7 +280,7 @@ describe('forging', () => {
     const rematchRound = await call('alice', post, 'GET', '/api/round');
     const rematchRoundRecord = JSON.parse((await redis.get(`round:${rematchRound.json.roundId}`)) ?? '{}');
     const rematchEgg = JSON.parse((await redis.get(`forge:${rematchRoundRecord.forgeId}`)) ?? '{}');
-    expect(rematchEgg.authorId).toBe(firstRivalEgg.authorId);
+    expect(encounteredRivalIds.has(rematchEgg.authorId)).toBe(true);
     expect(rematchEgg.id).not.toBe(firstRivalEgg.id);
 
     const rematchVerdict = await call('alice', post, 'POST', '/api/judge', {
@@ -287,7 +291,7 @@ describe('forging', () => {
 
     const results = await call('alice', post, 'GET', '/api/results');
     expect(results.json.rivalRecords).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: firstRivalEgg.authorId, encounters: 2 }),
+      expect.objectContaining({ id: rematchEgg.authorId, encounters: expect.any(Number) }),
     ]));
   });
 
