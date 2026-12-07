@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ResultsResponse, HistoryItem, EvolutionChange } from '../../shared/types';
 import { EggSvg } from './EggSvg';
+import { RivalAvatar } from './RivalAvatar';
 import { api } from '../api';
 import { EvolutionStrip } from './EvolutionStrip';
 
@@ -70,13 +71,16 @@ export function HallOfForgers() {
           </div>
           <ul className="flex flex-col gap-3">
             {data.rivalRecords!.map((rival) => (
-              <li key={rival.id} className="flex flex-col gap-1 border-b border-straw pb-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-ink">{rival.name}</p>
-                  <p className="text-xs text-ink-soft">{rival.encounters} {rival.encounters === 1 ? 'encounter' : 'encounters'}</p>
+              <li key={rival.id} className="flex items-center gap-3 border-b border-straw pb-3">
+                <RivalAvatar id={rival.id} size={44} />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="truncate font-semibold text-ink">{rival.name}</p>
+                    <p className="shrink-0 text-xs text-ink-soft">{rival.encounters} {rival.encounters === 1 ? 'encounter' : 'encounters'}</p>
+                  </div>
+                  <p className="text-xs text-ink-soft">{rival.style}</p>
+                  <p className="text-xs font-medium text-ink">You caught {rival.caught} · They fooled you {rival.fooled}</p>
                 </div>
-                <p className="text-xs text-ink-soft">{rival.style}</p>
-                <p className="text-xs font-medium text-ink">You caught {rival.caught} · They fooled you {rival.fooled}</p>
               </li>
             ))}
           </ul>
@@ -92,12 +96,15 @@ export function HallOfForgers() {
           <ol className="flex flex-col gap-3">
             {rivals.map((rival, index) => (
               <li key={rival.id} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
-                <div>
-                  <p className="font-semibold text-ink">{index + 1}. {rival.name}</p>
-                  <p className="text-xs text-ink-soft">{rival.title} · {rival.style}</p>
-                  <p className="text-xs text-ink-soft">{rival.shown} {rival.shown === 1 ? 'inspection' : 'inspections'}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <RivalAvatar id={rival.id} size={46} />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink">{index + 1}. {rival.name}</p>
+                    <p className="text-xs text-ink-soft">{rival.title} · {rival.style}</p>
+                    <p className="text-xs text-ink-soft">{rival.shown} {rival.shown === 1 ? 'inspection' : 'inspections'}</p>
+                  </div>
                 </div>
-                <p className="text-sm font-semibold text-ink">{rival.shown ? `${Math.round(rival.foolRate * 100)}% fooled` : 'Awaiting reviews'}</p>
+                <p className="shrink-0 text-sm font-semibold text-ink">{rival.shown ? `${Math.round(rival.foolRate * 100)}% fooled` : 'Awaiting reviews'}</p>
               </li>
             ))}
           </ol>
