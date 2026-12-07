@@ -163,7 +163,7 @@ export function Nest({
             onClick={() => !locked && !reveal && (!inspectionUsed || selectedIndex === i) && setSelectedIndex(i)}
             disabled={locked || !!reveal || (inspectionUsed && selectedIndex !== i)}
             aria-pressed={selectedIndex === i}
-            className="absolute p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-3"
+            className="nest-egg-button absolute p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-3"
             aria-label={`Egg ${i + 1} of 5, ${hueName(egg.baseHue)} egg`}
             style={{
               left: `${pos.x}%`,
