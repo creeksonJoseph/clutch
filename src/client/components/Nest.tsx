@@ -34,6 +34,11 @@ export function Nest({
   const [phase, setPhase] = useState<'idle' | 'picked' | 'shaking' | 'cracking' | 'chick' | 'done'>('idle');
   const [crackProgress, setCrackProgress] = useState(0);
   const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const onRevealCompleteRef = useRef(onRevealComplete);
+  useEffect(() => {
+    onRevealCompleteRef.current = onRevealComplete;
+  }, [onRevealComplete]);
+
   const [reduced, setReduced] = useState<boolean>(() => {
     return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
@@ -48,16 +53,17 @@ export function Nest({
   useEffect(() => {
     if (!reveal) return;
     const defer = window.setTimeout(() => {
+      timeouts.current.forEach((t) => clearTimeout(t));
+      timeouts.current = [];
       if (reduced) {
         setPhase('done');
         setCrackProgress(1);
-        window.setTimeout(() => onRevealComplete(), 150);
+        const done = window.setTimeout(() => onRevealCompleteRef.current(), 150);
+        timeouts.current = [done];
         return;
       }
       setPhase('picked');
       setCrackProgress(0);
-      timeouts.current.forEach((t) => clearTimeout(t));
-      timeouts.current = [];
 
       const shake = window.setTimeout(() => setPhase('shaking'), 250);
       const crack = window.setTimeout(() => {
@@ -67,12 +73,16 @@ export function Nest({
       const chick = window.setTimeout(() => setPhase('chick'), reveal.caught ? 900 : 800);
       const complete = window.setTimeout(() => {
         setPhase('done');
-        onRevealComplete();
+        onRevealCompleteRef.current();
       }, 1200);
       timeouts.current = [shake, crack, chick, complete];
     }, 0);
-    return () => window.clearTimeout(defer);
-  }, [reveal, reduced, onRevealComplete]);
+    return () => {
+      window.clearTimeout(defer);
+      timeouts.current.forEach((t) => clearTimeout(t));
+      timeouts.current = [];
+    };
+  }, [reveal, reduced]);
 
   useEffect(() => {
     return () => {

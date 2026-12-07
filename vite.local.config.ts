@@ -54,6 +54,12 @@ function localApi(): Plugin {
       let booted = false;
       server.middlewares.use(async (req, res, next) => {
         const url = req.url ?? '/';
+        if (url === '/') {
+          res.statusCode = 302;
+          res.setHeader('Location', '/__dev');
+          res.end();
+          return;
+        }
         const isApi = /^\/(api|internal)\//.test(url);
         const isDev = url === '/__dev' || url.startsWith('/__dev/');
         if (!isApi && !isDev) return next();

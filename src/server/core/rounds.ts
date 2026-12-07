@@ -30,19 +30,15 @@ export async function recordJudgment(
   const caught = pick === correctIndex;
 
   const shown = await redis.hIncrBy(forgeStatsKey(forgeId), 'shown', 1);
-  let caughtCount = 0;
-  if (caught) {
-    caughtCount = await redis.hIncrBy(forgeStatsKey(forgeId), 'caught', 1);
-  }
+  const caughtCount = await redis.hIncrBy(forgeStatsKey(forgeId), 'caught', caught ? 1 : 0);
 
   await redis.zIncrBy(genForgeriesKey(gen), forgeId, 1);
   await redis.hSet(genUserSeenKey(gen, uid), { [forgeId]: '1' });
 
   const judged = await redis.incrBy(genUserJudgedKey(gen, uid), 1);
-  let judgedCaught = 0;
   await redis.hIncrBy(userProfileKey(uid), 'judged', 1);
+  const judgedCaught = await redis.incrBy(genUserCaughtKey(gen, uid), caught ? 1 : 0);
   if (caught) {
-    judgedCaught = await redis.incrBy(genUserCaughtKey(gen, uid), 1);
     await redis.hIncrBy(userProfileKey(uid), 'caught', 1);
   }
 

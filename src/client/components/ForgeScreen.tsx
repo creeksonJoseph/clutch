@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { showToast } from '@devvit/web/client';
 import type { Egg } from '../../shared/genome';
+import { api } from '../api';
 import { EggSvg } from './EggSvg';
 import { Clutch } from './Clutch';
 import { ScrawlPad } from './ScrawlPad';
@@ -31,37 +33,29 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
   });
   const [strokes, setStrokes] = useState<[number, number][][]>([]);
   const [laying, setLaying] = useState(false);
+  const [forgeError, setForgeError] = useState<string | null>(null);
   const eggSize = 140;
+  const eggHeight = (eggSize / 200) * 260;
   const maxStrokes = 4;
 
   const layEgg = async () => {
     setLaying(true);
+    setForgeError(null);
     try {
       const forgedEgg = { ...egg, scrawls: strokes };
-      const res = await fetch('/api/forge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ egg: forgedEgg }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: 'Forge failed' }));
-        throw new Error(err.message || 'Forge failed');
-      }
-      const data = await res.json();
+      const data = await api.forge({ egg: forgedEgg });
       onLaid(data);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Forge failed');
+      const message = err instanceof Error ? err.message : 'Forge failed';
+      setForgeError(message);
+      showToast(message);
     } finally {
       setLaying(false);
     }
   };
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <header className="flex justify-between items-center">
-        <h1 className="text-xl font-display font-semibold text-ink">Clutch</h1>
-        <span className="text-ink-soft">Forge</span>
-      </header>
+    <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-soft text-center">Now be the cuckoo. Copy the hosts' eggs.</p>
 
       <div className="flex items-center gap-4 mb-2">
@@ -69,10 +63,10 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
         <Clutch eggs={clutch} size={48} />
       </div>
 
-      <div className="flex items-center justify-center" style={{ height: '40dvh', width: '100%' }}>
+      <div className="flex items-center justify-center" style={{ minHeight: '40dvh', width: '100%' }}>
           <div
             className="relative"
-            style={{ width: eggSize, height: eggSize, position: 'relative' }}
+            style={{ width: eggSize, height: eggHeight + 36, position: 'relative' }}
           >
             <div style={{ pointerEvents: 'none' }}>
               <EggSvg egg={egg} size={eggSize} label="Your forgery" />
@@ -83,7 +77,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
                 top: 0,
                 left: 0,
                 width: eggSize,
-                height: eggSize,
+                height: eggHeight,
                 touchAction: 'none',
               }}
             >
@@ -176,6 +170,10 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
           </div>
         )}
       </div>
+
+      {forgeError && (
+        <p className="text-xs text-rust text-center">{forgeError}</p>
+      )}
 
       <button
         onClick={layEgg}

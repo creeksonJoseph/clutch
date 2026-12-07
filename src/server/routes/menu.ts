@@ -2,6 +2,9 @@ import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { context, redis } from '@devvit/web/server';
 import { createPost } from '../core/post';
+import { getOrCreateSignature } from '../core/generation';
+import { seedBots } from '../core/bots';
+import { storeForgery } from '../core/forgeries';
 import { latestGenKey } from '../core/keys';
 
 export const menu = new Hono();
@@ -9,12 +12,14 @@ export const menu = new Hono();
 menu.post('/post-create', async (c) => {
   try {
     const latestRaw = await redis.get(latestGenKey());
-    const gen = latestRaw ? parseInt(latestRaw, 10) + 1 : 0;
+    const gen = latestRaw ? parseInt(latestRaw, 10) : 0;
+    await getOrCreateSignature(gen);
+    await seedBots(gen, storeForgery);
     const post = await createPost(gen);
 
     return c.json<UiResponse>(
       {
-        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
+        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id.replace(/^t3_/, '')}`,
       },
       200
     );
@@ -44,12 +49,14 @@ menu.post('/fast-forward', async (c) => {
 
     const latestRaw = await redis.get(latestGenKey());
     const gen = latestRaw ? parseInt(latestRaw, 10) : 0;
+    await getOrCreateSignature(gen);
+    await seedBots(gen, storeForgery);
     const post = await createPost(gen);
 
     return c.json<UiResponse>(
       {
         showToast: 'Simulated season complete',
-        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
+        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id.replace(/^t3_/, '')}`,
       },
       200
     );

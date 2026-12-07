@@ -27,7 +27,7 @@ export function EvolutionStrip({ history, note }: EvolutionStripProps) {
     <div className="flex flex-col gap-2 border border-straw p-3 rounded bg-paper-2">
       <div className="text-[10px] text-straw-dark text-center">Catch rate over last {items.length} generations</div>
       <svg width={width} height={height} className="block">
-        <polyline points={lineD} fill="none" stroke="var(--rust)" strokeWidth={2} />
+        <path d={lineD} fill="none" stroke="var(--rust)" strokeWidth={2} />
         {items.map((it, i) => {
           const x = xs[i]!;
           const y = ys[i]!;

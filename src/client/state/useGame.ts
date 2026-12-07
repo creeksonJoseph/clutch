@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type {
   InitResponse,
   RoundResponse,
@@ -18,8 +18,15 @@ export function useGame() {
   const [error, setError] = useState<string | null>(null);
   const [nest, setNest] = useState<number>(1);
   const [pick, setPick] = useState<number>(-1);
+  const [judging, setJudging] = useState(false);
+
+  const initInFlightRef = useRef(false);
+  const roundInFlightRef = useRef(false);
+  const judgingRef = useRef(false);
 
   const loadInit = useCallback(async () => {
+    if (initInFlightRef.current) return;
+    initInFlightRef.current = true;
     try {
       setError(null);
       const data = await api.init();
@@ -34,11 +41,14 @@ export function useGame() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load');
+    } finally {
+      initInFlightRef.current = false;
     }
   }, []);
 
   const startRound = useCallback(async () => {
-    if (!init) return;
+    if (!init || !init.loggedIn || roundInFlightRef.current) return;
+    roundInFlightRef.current = true;
     try {
       setError(null);
       const data = await api.round();
@@ -50,26 +60,41 @@ export function useGame() {
       const message = err instanceof Error ? err.message : 'Failed to start round';
       // The server says all nests are done: our progress was stale, so resync instead of erroring.
       if (message.includes('All three nests')) {
+        roundInFlightRef.current = false;
         await loadInit();
         return;
       }
       setError(message);
+    } finally {
+      roundInFlightRef.current = false;
     }
   }, [init, loadInit]);
 
   const judge = useCallback(
     async (index: number) => {
-      if (!round || !init) return;
+      if (!round || !init || judgingRef.current || judgeResult) return;
+      judgingRef.current = true;
+      setJudging(true);
       try {
         setError(null);
         setPick(index);
         const data = await api.judge({ roundId: round.roundId, pick: index });
         setJudgeResult(data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Judge failed');
+        const message = err instanceof Error ? err.message : 'Judge failed';
+        if (message.includes('Already answered')) {
+          judgingRef.current = false;
+          setJudging(false);
+          await loadInit();
+          return;
+        }
+        setError(message);
+      } finally {
+        judgingRef.current = false;
+        setJudging(false);
       }
     },
-    [round, init]
+    [round, init, judgeResult, loadInit]
   );
 
   const forge = useCallback(
@@ -105,6 +130,7 @@ export function useGame() {
     setRound,
     judgeResult,
     setJudgeResult,
+    judging,
     pick,
     results,
     error,

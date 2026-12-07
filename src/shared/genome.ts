@@ -107,12 +107,15 @@ export function validateEgg(input: unknown): Egg | null {
     if (!Array.isArray(stroke)) return null;
     if (stroke.length < 2 || stroke.length > 16) return null;
     let strokeLen = 0;
-    for (let i = 1; i < stroke.length; i++) {
+    for (let i = 0; i < stroke.length; i++) {
       const p = stroke[i];
       if (!Array.isArray(p) || p.length !== 2) return null;
       const [x, y] = p;
       if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-      strokeLen += Math.sqrt((x - stroke[i - 1][0]) ** 2 + (y - stroke[i - 1][1]) ** 2);
+      if (i > 0) {
+        const prev = stroke[i - 1]!;
+        strokeLen += Math.sqrt((x - prev[0]) ** 2 + (y - prev[1]) ** 2);
+      }
     }
     totalPoints += stroke.length;
     if (totalPoints > 48) return null;

@@ -76,14 +76,17 @@ export async function pickForgery(
   if (filtered.length === 0) return null;
 
   if (nestNo === 1) {
-    const records = await Promise.all(
+    const rawRecords = await Promise.all(
       filtered.slice(0, 10).map(({ member: id }) =>
-        redis.get(forgeKey(id)).then((raw) => JSON.parse(raw ?? '{}'))
+        redis.get(forgeKey(id)).then((raw) => (raw ? (JSON.parse(raw) as Partial<ForgeRecord>) : null))
       )
+    );
+    const records = rawRecords.filter(
+      (r): r is ForgeRecord => !!r && typeof r.id === 'string' && !!r.egg
     );
     records.sort((a, b) => (a.botSkill ?? 1) - (b.botSkill ?? 1));
     const chosen = records[0];
-    return chosen ? (chosen as ForgeRecord) : null;
+    return chosen ?? null;
   }
 
   const chosen = filtered[Math.floor(Math.random() * filtered.length)]!;

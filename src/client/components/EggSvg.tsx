@@ -81,7 +81,7 @@ export function EggSvg({
     );
   }
 
-  const scrawls = egg.scrawls.map((stroke: [number, number][], si: number) => (
+  const scrawls = (egg.scrawls ?? []).map((stroke: [number, number][], si: number) => (
     <path key={si} fill="none" stroke={scrawlColor} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" d={quadraticMidpoints(stroke)} />
   ));
 

@@ -5,3 +5,7 @@ export function requestExpandedMode(_event: unknown, entry: string): void {
 export function navigateTo(url: string): void {
   window.open(url, '_blank');
 }
+export function showToast(msg: string | { text: string }): void {
+  const text = typeof msg === 'string' ? msg : msg.text;
+  console.info('[devvit toast]', text);
+}

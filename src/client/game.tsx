@@ -5,7 +5,7 @@ import '@fontsource/fraunces/600.css';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/600.css';
 
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useGame } from './state/useGame';
 import { Nest } from './components/Nest';
@@ -14,17 +14,35 @@ import { ForgeScreen } from './components/ForgeScreen';
 import { ResultCard } from './components/ResultCard';
 
 export const Game = () => {
-  const { screen, init, round, judgeResult, pick, error, nest, startRound, judge, loadInit } = useGame();
+  const { screen, init, round, judgeResult, judging, pick, error, nest, startRound, judge, loadInit } = useGame();
   const [revealComplete, setRevealComplete] = useState(false);
+  const handleRevealComplete = useCallback(() => setRevealComplete(true), []);
+
   useEffect(() => {
     void loadInit();
   }, [loadInit]);
 
   useEffect(() => {
-    if (screen === 'judging' && init && !round && !error) {
+    if (screen === 'judging' && init?.loggedIn && !round && !error) {
       void startRound();
     }
   }, [screen, init, round, error, startRound]);
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[100dvh] gap-4 p-4">
+        <p className="text-2xl font-display text-ink">The nest wobbled.</p>
+        <p className="text-ink-soft">Something went wrong. Try again.</p>
+        <p className="text-xs text-ink-soft max-w-xs text-center">{error}</p>
+        <button
+          onClick={() => void loadInit()}
+          className="bg-ink text-paper h-10 rounded px-4 cursor-pointer"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   if (screen === 'loading') {
     return (
@@ -34,23 +52,16 @@ export const Game = () => {
     );
   }
 
-  if (error) {
+  if (!init) return null;
+
+  if (!init.loggedIn) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[100dvh] gap-4 p-4">
-        <p className="text-2xl font-display text-ink">The nest wobbled.</p>
-        <p className="text-ink-soft">Something went wrong. Try again.</p>
-        <p className="text-xs text-ink-soft max-w-xs text-center">{error}</p>
-        <button
-          onClick={loadInit}
-          className="bg-ink text-paper h-10 rounded px-4 cursor-pointer"
-        >
-          Try again
-        </button>
+      <div className="flex flex-col items-center justify-center min-h-[100dvh] gap-3 p-4">
+        <h1 className="text-2xl font-display font-semibold text-ink">Clutch</h1>
+        <p className="text-sm text-ink-soft text-center">Log in to play today's nest.</p>
       </div>
     );
   }
-
-  if (!init) return null;
 
   const header = (
     <header className="flex justify-between items-center">
@@ -100,12 +111,13 @@ export const Game = () => {
         {round ? (
           <>
             <Nest
+              key={round.roundId}
               roundId={round.roundId}
               eggs={round.eggs as never[]}
-              locked={!!judgeResult}
+              locked={!!judgeResult || judging}
               onPick={(i) => judge(i)}
               reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null}
-              onRevealComplete={() => setRevealComplete(true)}
+              onRevealComplete={handleRevealComplete}
             />
             {judgeResult && (
               <div className="flex flex-col items-center gap-2 mt-4">

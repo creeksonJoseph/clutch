@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { Egg, Stroke } from '../../shared/genome';
 
@@ -43,7 +43,9 @@ export function ScrawlPad({
   size = 140,
   egg,
 }: ScrawlPadProps) {
+  const clipId = `scrawl-clip-${useId().replace(/:/g, '')}`;
   const svgRef = useRef<SVGSVGElement>(null);
+  const currentRef = useRef<Stroke>([]);
   const [current, setCurrent] = useState<Stroke>([]);
   const [isDrawing, setIsDrawing] = useState(false);
 
@@ -53,30 +55,43 @@ export function ScrawlPad({
 
   const addPoint = useCallback(
     (clientX: number, clientY: number) => {
-      const rect = svgRef.current!.getBoundingClientRect();
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
       let x = (clientX - rect.left) / rect.width;
       let y = (clientY - rect.top) / rect.height;
       x = Math.min(Math.max(x, 0), 1);
       y = Math.min(Math.max(y, 0), 1);
-      const last = current[current.length - 1];
+      const prev = currentRef.current;
+      const last = prev[prev.length - 1];
       if (last) {
         const dx = x - last[0];
         const dy = y - last[1];
         if (Math.sqrt(dx * dx + dy * dy) < 0.02) return;
       }
-      setCurrent([...current, [x, y]]);
+      const next: Stroke = [...prev, [x, y]];
+      currentRef.current = next;
+      setCurrent(next);
     },
-    [current]
+    []
   );
 
-  const handleDown = (e: ReactPointerEvent) => {
+  const handleDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     e.preventDefault();
     if (strokes.length >= maxStrokes) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic pointer events in tests may not support pointer capture.
+    }
     setIsDrawing(true);
+    currentRef.current = [];
     setCurrent([]);
+    addPoint(e.clientX, e.clientY);
   };
 
-  const handleMove = (e: ReactPointerEvent) => {
+  const handleMove = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!isDrawing) return;
     e.preventDefault();
     addPoint(e.clientX, e.clientY);
@@ -85,9 +100,10 @@ export function ScrawlPad({
   const finish = useCallback(() => {
     if (!isDrawing) return;
     setIsDrawing(false);
-    const stroke = current;
+    const stroke = currentRef.current;
     const len = pathLength(stroke);
     if (len < 0.03) {
+      currentRef.current = [];
       setCurrent([]);
       return;
     }
@@ -102,8 +118,9 @@ export function ScrawlPad({
       downsampled = [...stroke];
     }
     onChange([...strokes, downsampled]);
+    currentRef.current = [];
     setCurrent([]);
-  }, [current, isDrawing, strokes, onChange]);
+  }, [isDrawing, strokes, onChange]);
 
   const handleUp = () => {
     finish();
@@ -111,6 +128,7 @@ export function ScrawlPad({
 
   const handleCancel = () => {
     setIsDrawing(false);
+    currentRef.current = [];
     setCurrent([]);
   };
 
@@ -145,11 +163,11 @@ export function ScrawlPad({
         onPointerCancel={handleCancel}
       >
         <defs>
-          <clipPath id="scrawl-clip">
+          <clipPath id={clipId}>
             <path d={EGG_PATH} />
           </clipPath>
         </defs>
-        <g clipPath="url(#scrawl-clip)">
+        <g clipPath={`url(#${clipId})`}>
           {strokes.map((stroke, si) => (
             <path
               key={si}

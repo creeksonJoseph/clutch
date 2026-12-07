@@ -65,17 +65,7 @@ export function ResultCard({ init }: ResultCardProps) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4 p-4 min-h-[100dvh]">
-      <header className="flex justify-between items-center">
-        <h1 className="text-xl font-display font-semibold text-ink">Clutch</h1>
-        <span className="text-ink-soft">Gen {init.gen}</span>
-        {init.archive && (
-          <span className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">
-            Archive
-          </span>
-        )}
-      </header>
-
+    <div className="flex flex-col gap-4 min-h-full">
       {data.myEgg && (
         <div className="flex flex-col items-center gap-2">
           <EggSvg egg={data.myEgg.egg as never} size={140} label="Your forged egg" />
