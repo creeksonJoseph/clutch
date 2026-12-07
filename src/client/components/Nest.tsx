@@ -114,7 +114,7 @@ export function Nest({
   }
 
   return (
-    <div className="relative w-full flex items-center justify-center" style={{ minHeight: 260 }}>
+    <div className="nest-stage relative w-full flex items-center justify-center" style={{ minHeight: 300 }}>
       <svg
         width="260"
         height="260"
