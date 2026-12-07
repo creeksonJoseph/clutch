@@ -68,3 +68,19 @@ html, body, #root {
     transition: opacity 150ms ease;
   }
 }
+
+@keyframes ghost-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+.animate-ghost {
+  animation: ghost-pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ghost {
+    animation: none;
+    opacity: 0.6;
+  }
+}

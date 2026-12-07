@@ -122,3 +122,12 @@ Acceptance: complete manual run on phone in official Reddit app and desktop, wit
 ## How to use progress.md
 
 Check off each milestone as its acceptance checks pass. Record decisions in `docs/DECISIONS.md` (one line: date, decision, reason). After each milestone, run the quality gate, fix failures, then commit: `git add -A && git commit -m "M<n>: <short summary>"`.
+
+## T1-T14 handoff status (2026-12-07)
+
+- T1-T8: implementation commits are present on main; see the commit history and docs/DECISIONS.md. Their final manual acceptance checks remain separate from CI.
+- T9: the main branch already had the /api/init splash, four deterministic host eggs with wobble, title, copy, generation pill, and the three login/progress button states. The interrupted Kilo run had not completed the quality gate. This follow-up branch adds the specified ghost-nest loading state and retryable error state. T9 remains pending until CI passes.
+- T10: Hall of Forgers is implemented separately in PR #13 and awaits CI.
+- T11-T14: not yet completed. Devvit API type verification is required before sticky-comment and flair calls.
+
+Quality gate scripts from package.json are npm run test:types, npm run lint, npm run test, and npm run build. Do not run playtest, upload, deploy, or publish in this workflow.
