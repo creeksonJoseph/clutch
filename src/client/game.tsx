@@ -131,10 +131,24 @@ export const Game = () => {
           <p>Brood {(init.progress.cycle ?? 0) + 1} <span aria-hidden="true">·</span> Nest {nest} of 3</p>
         </div>
         {round && <>
+          {round.challenge && (
+            <section className="spotlight-banner" aria-label="Rival Spotlight challenge">
+              <span className="spotlight-eyebrow">TODAY'S DARE</span>
+              <strong>{round.challenge.title}</strong>
+              <p>{round.challenge.prompt}</p>
+            </section>
+          )}
           <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => judge(i)} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
           {judgeResult && <div className="flex flex-col items-center gap-2 mt-4">
             <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>{caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}</p>
             <p className="text-xs text-ink-soft">{judgeResult.forger.isBot ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}` : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}</p>
+            {judgeResult.challengeResult && (
+              <p className={judgeResult.challengeResult.success ? 'text-sm font-semibold text-moss' : 'text-sm font-semibold text-rust'}>
+                {judgeResult.challengeResult.success
+                  ? `You beat ${judgeResult.challengeResult.rivalName}'s challenge!`
+                  : `${judgeResult.challengeResult.rivalName} fooled you this time.`}
+              </p>
+            )}
             {judgeResult.forger.familiar && <p className="text-xs text-straw-dark">You've faced this rival before.</p>}
             <TellHint tell={judgeResult.tell} />
             {revealComplete && <button onClick={() => { setRevealComplete(false); if (nest >= 3) void loadInit(); else void startRound(); }} className="bg-ink text-paper h-10 rounded px-4 cursor-pointer">{nest >= 3 ? 'Build your forgery' : 'Next nest'}</button>}
