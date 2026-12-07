@@ -13,6 +13,7 @@ import { TellHint } from './components/TellHint';
 import { ForgeScreen } from './components/ForgeScreen';
 import { ResultCard } from './components/ResultCard';
 import { CuckooMascot } from './components/CuckooMascot';
+import { RivalAvatar } from './components/RivalAvatar';
 import { HallOfForgers, EvolutionPage } from './components/CommunityPages';
 
 type Destination = 'nest' | 'egg' | 'hall' | 'evolution';
@@ -133,15 +134,21 @@ export const Game = () => {
         {round && <>
           {round.challenge && (
             <section className="spotlight-banner" aria-label="Rival Spotlight challenge">
-              <span className="spotlight-eyebrow">TODAY'S DARE</span>
-              <strong>{round.challenge.title}</strong>
-              <p>{round.challenge.prompt}</p>
+              <RivalAvatar id={round.challenge.rivalId} size={44} />
+              <div className="flex min-w-0 flex-col gap-1 text-left">
+                <span className="spotlight-eyebrow">TODAY'S DARE</span>
+                <strong>{round.challenge.title}</strong>
+                <p>{round.challenge.prompt}</p>
+              </div>
             </section>
           )}
           <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => judge(i)} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
           {judgeResult && <div className="flex flex-col items-center gap-2 mt-4">
             <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>{caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}</p>
-            <p className="text-xs text-ink-soft">{judgeResult.forger.isBot ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}` : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}</p>
+            <div className="flex items-center gap-2">
+              {judgeResult.forger.rivalId && <RivalAvatar id={judgeResult.forger.rivalId} size={34} />}
+              <p className="text-xs text-ink-soft">{judgeResult.forger.isBot ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}` : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}</p>
+            </div>
             {judgeResult.challengeResult && (
               <p className={judgeResult.challengeResult.success ? 'text-sm font-semibold text-moss' : 'text-sm font-semibold text-rust'}>
                 {judgeResult.challengeResult.success
