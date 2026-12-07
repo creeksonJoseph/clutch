@@ -25,16 +25,18 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 - [x] IA Phase 1a: Resolve the React set-state-in-effect lint failure by deriving the initial destination from completion state.
 - [x] IA Phase 2: Separate personal egg performance from daily investigation progress and clarify the limited rival-verdict feed.
 - [x] IA Phase 3: Make the Hall a dedicated community destination with its own human rankings and a separate rivals section.
-- [ ] IA Phase 4: Keep Evolution focused on generation changes, not rival rankings.
+- [x] IA Phase 4: Keep Evolution focused on generation changes, not rival rankings.
 - [ ] IA Phase 5: Final responsive review, documentation, and CI verification.
 
 ## CI log
 | Checkpoint | Commit | GitHub Actions |
 |---|---|---|
 | Previous final player journey | `a1c387b` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47857413277) |
-| IA Phase 1 | `a8ed692` | [Lint failed; correction committed](https://github.com/creeksonJoseph/clutch/actions/runs/47861936717) |
-| IA Phase 2 | `eafb052` | [In progress](https://github.com/creeksonJoseph/clutch/actions/runs/47862168135) |
-| IA Phase 3 | `68956bf` | [Queued](https://github.com/creeksonJoseph/clutch/actions/runs/47862345172) |
-| IA Phase 1a correction | Pending | Pending |
+| IA Phase 1 | `a8ed692` | [Failed lint](https://github.com/creeksonJoseph/clutch/actions/runs/47861936717) |
+| IA Phase 2 | `eafb052` | [Failed lint](https://github.com/creeksonJoseph/clutch/actions/runs/47862168135) |
+| IA Phase 3/4 | `68956bf` | [Failed lint](https://github.com/creeksonJoseph/clutch/actions/runs/47862345172) |
+| IA Phase 1a correction | `948ade1` | [In progress](https://github.com/creeksonJoseph/clutch/actions/runs/47862626007) |
+
+The lint failure was the same synchronous state update inside a React effect in `game.tsx`; the correction derives the initial destination from completion state and keeps user navigation explicit.
 
 The implementation remains in draft PR #19. It has not been merged or deployed.
