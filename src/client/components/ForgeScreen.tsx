@@ -110,10 +110,10 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
             key={t.id}
             onClick={() => setTab(t.id)}
             aria-pressed={tab === t.id}
-            className={`h-10 px-3 rounded text-sm font-medium transition-colors ${
+            className={`h-10 px-3 border-b-2 text-sm font-medium transition-colors ${
               tab === t.id
-                ? 'bg-straw text-ink'
-                : 'bg-paper-2 text-ink border border-ink'
+                ? 'border-rust text-ink'
+                : 'border-transparent text-ink-soft'
             }`}
           >
             {t.label}
@@ -156,7 +156,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
             />
             <button
               onClick={() => setEgg({ ...egg, speckleSeed: Math.floor(Math.random() * 4294967296) })}
-              className="text-xs border border-ink px-2 py-1 rounded"
+              className="text-xs text-rust underline underline-offset-4"
             >
               Shuffle speckles
             </button>
