@@ -135,14 +135,14 @@ export function EvolutionPage({ history, note, generation, currentClutch, previo
             <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
               <p className="text-xs font-semibold text-ink-soft">Generation {generation - 1}</p>
               <div className="grid grid-cols-2 gap-1 justify-items-center">
-                {previousClutch.map((egg, index) => <EggSvg key={index} egg={egg as never} size={54} label={`Previous host egg ${index + 1}`} />)}
+                {previousClutch.map((egg, index) => <EggSvg key={`previous-${index}`} egg={egg as never} size={54} label={`Previous host egg ${index + 1}`} />)}
               </div>
             </div>
           )}
           <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
             <p className="text-xs font-semibold text-ink">Generation {generation}</p>
             <div className="grid grid-cols-2 gap-1 justify-items-center">
-              {currentClutch.map((egg, index) => <EggSvg key={index} egg={egg as never} size={54} label={`Current host egg ${index + 1}`} />)}
+              {currentClutch.map((egg, index) => <EggSvg key={`current-${index}`} egg={egg as never} size={54} label={`Current host egg ${index + 1}`} />)}
             </div>
           </div>
         </div>
