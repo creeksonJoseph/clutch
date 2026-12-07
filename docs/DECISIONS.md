@@ -8,3 +8,4 @@
 2026-12-06: createPost uses the default entrypoint (no `entry: 'game'`) so the post opens the splash in the feed; Play requests expanded mode `game`. Reason: intended design is splash inline, game expanded.
 2026-12-06: Daily cycle guarded by `cycle:{YYYY-MM-DD}` atomic incrBy flag so reruns same day are no-ops. Reason: idempotency per T4.
 2026-12-06: Simulated season catch rates over 5 generations were 0.41-0.58, inside the required 0.25-0.85 range; no bot-number tuning needed. Reason: verified against fake Redis.
+2026-12-06: Judge reveal uses phased CSS animations (shake, crack, chick pop, egg eject) keyed off a reveal phase state, respects prefers-reduced-motion with 150ms fades, uses a seeded straw-stroke nest, and lays out on a 100dvh grid. Reason: T6 polish per docs/07.

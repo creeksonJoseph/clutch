@@ -1,3 +1,6 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { mulberry32, hashString } from '../../shared/rng';
+import { hueName } from '../../shared/copy';
 import { EggSvg } from './EggSvg';
 import type { Egg } from '../../shared/genome';
 
@@ -6,7 +9,8 @@ type NestProps = {
   eggs: Egg[];
   locked: boolean;
   onPick: (i: number) => void;
-  reveal: null | { correctIndex: number; pick: number };
+  reveal: null | { correctIndex: number; pick: number; caught: boolean };
+  onRevealComplete: () => void;
 };
 
 const POSITIONS = [
@@ -17,9 +21,90 @@ const POSITIONS = [
   { x: 64, y: 68, tilt: 4 },
 ];
 
-export function Nest({ eggs, locked, onPick, reveal }: NestProps) {
+const STROKE_COUNT = 40;
+
+export function Nest({
+  roundId,
+  eggs,
+  locked,
+  onPick,
+  reveal,
+  onRevealComplete,
+}: NestProps) {
+  const [phase, setPhase] = useState<'idle' | 'picked' | 'shaking' | 'cracking' | 'chick' | 'done'>('idle');
+  const [crackProgress, setCrackProgress] = useState(0);
+  const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [reduced, setReduced] = useState<boolean>(() => {
+    return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handler = () => setReduced(mq.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  useEffect(() => {
+    if (!reveal) return;
+    const defer = window.setTimeout(() => {
+      if (reduced) {
+        setPhase('done');
+        setCrackProgress(1);
+        window.setTimeout(() => onRevealComplete(), 150);
+        return;
+      }
+      setPhase('picked');
+      setCrackProgress(0);
+      timeouts.current.forEach((t) => clearTimeout(t));
+      timeouts.current = [];
+
+      const shake = window.setTimeout(() => setPhase('shaking'), 250);
+      const crack = window.setTimeout(() => {
+        setPhase('cracking');
+        setCrackProgress(1);
+      }, 600);
+      const chick = window.setTimeout(() => setPhase('chick'), reveal.caught ? 900 : 800);
+      const complete = window.setTimeout(() => {
+        setPhase('done');
+        onRevealComplete();
+      }, 1200);
+      timeouts.current = [shake, crack, chick, complete];
+    }, 0);
+    return () => window.clearTimeout(defer);
+  }, [reveal, reduced, onRevealComplete]);
+
+  useEffect(() => {
+    return () => {
+      timeouts.current.forEach((t) => clearTimeout(t));
+    };
+  }, []);
+
+  const rng = mulberry32(hashString(roundId));
+  const straws: React.ReactNode[] = [];
+  for (let i = 0; i < STROKE_COUNT; i++) {
+    const x1 = 20 + rng() * 220;
+    const y1 = 140 + rng() * 100;
+    const x2 = x1 + (rng() - 0.5) * 14;
+    const y2 = y1 + (rng() - 0.5) * 14;
+    const angle = rng() * 360;
+    straws.push(
+      <line
+        key={i}
+        x1={x1}
+        y1={y1}
+        x2={x2}
+        y2={y2}
+        stroke="var(--straw)"
+        strokeWidth={3}
+        strokeLinecap="round"
+        transform={`rotate(${angle}, ${x1}, ${y1})`}
+      />
+    );
+  }
+
   return (
-    <div className="relative w-full h-[260px] flex items-center justify-center">
+    <div className="relative w-full flex items-center justify-center" style={{ minHeight: 260 }}>
       <svg
         width="260"
         height="260"
@@ -27,45 +112,45 @@ export function Nest({ eggs, locked, onPick, reveal }: NestProps) {
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
       >
         <ellipse cx="130" cy="190" rx="90" ry="40" fill="var(--nest)" />
-        {[0, 1, 2, 3, 4].map((i) => {
-          const angle = ((i / 5) * Math.PI * 2) - Math.PI / 2;
-          const sx = 130 + Math.cos(angle) * 70;
-          const sy = 190 + Math.sin(angle) * 35;
-          return (
-            <ellipse
-              key={i}
-              cx={sx}
-              cy={sy}
-              rx={8}
-              ry={3}
-              fill="var(--straw)"
-              transform={`rotate(${(i * 13 + 7) % 20 - 10}, ${sx}, ${sy})`}
-            />
-          );
-        })}
+        {straws}
       </svg>
       {eggs.map((egg, i) => {
         const pos = POSITIONS[i]!;
         const isFake = reveal ? i === reveal.correctIndex : false;
         const isPicked = reveal ? i === reveal.pick : false;
-        const state = isFake && reveal ? 'fake' : isPicked && reveal ? 'picked' : 'idle';
+        let state = 'idle';
+        if (reveal) {
+          if (isFake) {
+            state = 'fake';
+          } else if (isPicked) {
+            state = reveal.caught ? 'picked' : phase === 'chick' || phase === 'done' ? 'ejected' : 'picked';
+          }
+        }
+        const showChick = phase === 'chick' && isFake;
+        const eggCracked = phase === 'cracking' || phase === 'chick' || phase === 'done';
         return (
           <button
             key={i}
             onClick={() => !locked && !reveal && onPick(i)}
             disabled={locked || !!reveal}
-            className="absolute p-0"
+            className="absolute p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-3"
+            aria-label={`Egg ${i + 1} of 5, ${hueName(egg.baseHue)} egg`}
             style={{
               left: `${pos.x}%`,
               top: `${pos.y}%`,
               transform: `translate(-50%, -50%) rotate(${pos.tilt}deg)`,
+              transition: 'transform 500ms ease',
             }}
           >
             <EggSvg
               egg={egg}
               size={96}
               state={state as 'idle' | 'picked' | 'fake' | 'ejected'}
-              label={`Egg ${i + 1} of 5`}
+              label={`Egg ${i + 1} of 5, ${hueName(egg.baseHue)} egg`}
+              tilt={pos.tilt}
+              {...(eggCracked ? { crackProgress } : {})}
+              showChick={showChick}
+              shaking={phase === 'shaking' && isPicked}
             />
           </button>
         );

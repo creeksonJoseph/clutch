@@ -8,9 +8,13 @@ type EggSvgProps = {
   state?: 'idle' | 'picked' | 'fake' | 'ejected';
   label?: string;
   tilt?: number;
+  crackProgress?: number;
+  showChick?: boolean;
+  shaking?: boolean;
 };
 
 const EGG_PATH = 'M100 10 C150 10 190 100 190 160 C190 220 150 250 100 250 C50 250 10 220 10 160 C10 100 50 10 100 10 Z';
+const CRACK_PATH = 'M40 100 L70 130 L90 105 L115 150 L140 125 L160 165';
 
 function quadraticMidpoints(pts: [number, number][]): string {
   if (pts.length === 0) return '';
@@ -26,7 +30,16 @@ function quadraticMidpoints(pts: [number, number][]): string {
   return d;
 }
 
-export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgProps) {
+export function EggSvg({
+  egg,
+  size,
+  state = 'idle',
+  label,
+  tilt = 0,
+  crackProgress,
+  showChick,
+  shaking,
+}: EggSvgProps) {
   const uid = useId().replace(/:/g, '');
   const ringCount = Math.round(egg.ringStrength / 6);
   const ringRng = mulberry32(egg.speckleSeed ^ 0x9e3779b9);
@@ -60,8 +73,9 @@ export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgPro
     }
     if (tries >= 20) continue;
     const r = egg.speckleSize * 0.7 * (0.6 + speckleRng() * 0.8);
+    const opacity = 0.6 + speckleRng() * 0.4;
     speckles.push(
-      <circle key={i} cx={x} cy={y} r={r} fill={speckleColor} />
+      <circle key={i} cx={x} cy={y} r={r} fill={speckleColor} opacity={opacity} />
     );
   }
 
@@ -69,10 +83,13 @@ export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgPro
     <path key={si} fill="none" stroke={scrawlColor} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" d={quadraticMidpoints(stroke)} />
   ));
 
-  const scale = state === 'picked' ? 1.06 : 1;
-  const outlineWidth = state === 'picked' ? 3 : 2;
-  const outlineOpacity = state === 'picked' ? 1 : 0.35;
-  const outlineColor = state === 'picked' ? 'var(--rust)' : 'var(--ink)';
+  const scale = state === 'picked' ? 1.06 : state === 'ejected' ? 0.9 : 1;
+  const outlineWidth = state === 'picked' || state === 'fake' ? 3 : 2;
+  const outlineOpacity = state === 'picked' || state === 'fake' ? 1 : 0.35;
+  const outlineColor = state === 'picked' || state === 'fake' ? 'var(--rust)' : 'var(--ink)';
+
+  const crackLength = CRACK_PATH.length;
+  const dashOffset = crackProgress !== undefined ? crackLength * (1 - Math.min(Math.max(crackProgress, 0), 1)) : 0;
 
   const transform = `scale(${scale}) rotate(${tilt}deg)`;
 
@@ -83,8 +100,14 @@ export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgPro
       height={(size / 200) * 260}
       role="img"
       aria-label={label ?? `Egg`}
-      className={state === 'ejected' ? 'animate-eject' : undefined}
-      style={{ transform, transformOrigin: '50% 50%' }}
+      className={
+        state === 'ejected' ? 'animate-eject' : shaking ? 'animate-shake' : undefined
+      }
+      style={{
+        transform,
+        transformOrigin: '50% 50%',
+        display: 'block',
+      }}
     >
       <defs>
         <clipPath id={`egg-clip-${uid}`}>
@@ -104,10 +127,30 @@ export function EggSvg({ egg, size, state = 'idle', label, tilt = 0 }: EggSvgPro
         {ringBlotches}
         {speckles}
         {scrawls}
+        {state === 'fake' && crackProgress !== undefined && (
+          <path
+            d={CRACK_PATH}
+            fill="none"
+            stroke="var(--rust)"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={crackLength}
+            strokeDashoffset={dashOffset}
+            style={{ transition: 'stroke-dashoffset 300ms ease' }}
+          />
+        )}
         <rect width="200" height="260" fill={`url(#shade-light-${uid})`} />
         <rect width="200" height="260" fill={`url(#shade-dark-${uid})`} />
       </g>
       <path d={EGG_PATH} fill="none" stroke={outlineColor} strokeWidth={outlineWidth} strokeOpacity={outlineOpacity} />
+      {showChick && state === 'fake' && (
+        <g clipPath={`url(#egg-clip-${uid})`} transform="translate(85, 150) scale(0.85)">
+          <circle cx="22" cy="26" r="18" fill="var(--straw)" />
+          <circle cx="16" cy="20" r="3" fill="var(--ink)" />
+          <path d="M26 30 L34 30 L30 36 Z" fill="var(--rust)" />
+        </g>
+      )}
     </svg>
   );
 }

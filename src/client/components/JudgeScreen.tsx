@@ -4,13 +4,13 @@ import { TellHint } from './TellHint';
 
 export function JudgeScreen({ onPick }: { onPick: (i: number) => void }) {
   const [round] = useState<{ roundId: string; eggs: unknown[]; nest: number } | null>(null);
-  const [reveal, setReveal] = useState<null | { correctIndex: number; pick: number }>(null);
+  const [reveal, setReveal] = useState<null | { correctIndex: number; pick: number; caught: boolean }>(null);
   const [locked, setLocked] = useState(false);
 
   const handlePick = (i: number) => {
     if (!round) return;
     setLocked(true);
-    setReveal({ correctIndex: 0, pick: i });
+    setReveal({ correctIndex: 0, pick: i, caught: false });
     setTimeout(() => {
       setLocked(false);
       setReveal(null);
@@ -32,6 +32,7 @@ export function JudgeScreen({ onPick }: { onPick: (i: number) => void }) {
         locked={locked}
         onPick={handlePick}
         reveal={reveal}
+        onRevealComplete={() => {}}
       />
       {reveal && <TellHint tell={{ trait: 'baseHue', text: 'Test tell' }} />}
     </div>
