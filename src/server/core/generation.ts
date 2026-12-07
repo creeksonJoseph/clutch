@@ -49,7 +49,7 @@ export async function closeGeneration(prev: number, simulated = false): Promise<
     genForgeriesKey(prev),
     0,
     499,
-    { by: 'score', reverse: true }
+    { by: 'rank', reverse: true }
   );
 
   const inputs = [];
@@ -76,6 +76,7 @@ export async function closeGeneration(prev: number, simulated = false): Promise<
     JSON.stringify({
       gen: prev,
       ...result.summary,
+      note: prevSig.note,
       simulated,
     })
   );

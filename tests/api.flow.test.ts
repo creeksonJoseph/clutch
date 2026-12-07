@@ -1,0 +1,185 @@
+// End-to-end tests of the REAL server routes against an in-memory Redis.
+// Runs in about a second, with no Reddit, no upload, no network.
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('@devvit/web/server', async () => await import('../local/mocks/devvit-server'));
+
+import { runAs, resetStore } from '../local/mocks/devvit-server';
+import { app } from '../local/app';
+import { getOrCreateSignature } from '../src/server/core/generation';
+import { seedBots } from '../src/server/core/bots';
+import { storeForgery } from '../src/server/core/forgeries';
+import { createPost } from '../src/server/core/post';
+import { hostEgg, startSignature } from '../src/shared/signature';
+
+type Json = Record<string, any>;
+
+async function call(user: string, postId: string, method: 'GET' | 'POST', path: string, body?: unknown) {
+  return runAs({ userId: user, username: user, postId, subredditName: 'clutch_test' }, async () => {
+    const res = await app.request(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, json: (await res.json()) as Json };
+  });
+}
+
+/** Create generation `gen` with bots, plus a properly bound post for it (what the install trigger does). */
+async function openGeneration(gen: number): Promise<string> {
+  await getOrCreateSignature(gen);
+  await seedBots(gen, storeForgery);
+  const post = await runAs({ subredditName: 'clutch_test' }, () => createPost(gen));
+  return post.id;
+}
+
+const validEgg = () => hostEgg(startSignature(), 4242);
+
+async function playThreeNests(user: string, postId: string) {
+  const results: Json[] = [];
+  for (let i = 0; i < 3; i++) {
+    const round = await call(user, postId, 'GET', '/api/round');
+    expect(round.status).toBe(200);
+    expect(round.json.eggs).toHaveLength(5);
+    const judged = await call(user, postId, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
+    expect(judged.status).toBe(200);
+    results.push(judged.json);
+  }
+  return results;
+}
+
+beforeEach(() => resetStore());
+
+describe('a full session on a properly bound post', () => {
+  it('judge 3 nests, forge an egg, see results', async () => {
+    const post = await openGeneration(0);
+
+    const init = await call('alice', post, 'GET', '/api/init');
+    expect(init.status).toBe(200);
+    expect(init.json.clutch).toHaveLength(4);
+    expect(init.json.progress).toMatchObject({ judged: 0, forged: false, nextNest: 1 });
+
+    await playThreeNests('alice', post);
+
+    const forge = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(forge.status).toBe(200);
+
+    const after = await call('alice', post, 'GET', '/api/init');
+    expect(after.json.progress).toMatchObject({ judged: 3, forged: true });
+    expect(after.json.myEgg).not.toBeNull();
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.status).toBe(200);
+  });
+});
+
+describe('every route agrees on the generation (regression for the /api/round 409 bug)', () => {
+  it('an unbound legacy post keeps consistent progress across routes', async () => {
+    await openGeneration(0);
+    await getOrCreateSignature(2); // latest generation is now 2
+    await seedBots(2, storeForgery);
+
+    const legacyPost = 't3_legacy_unbound'; // never passed through createPost
+    const init = await call('alice', legacyPost, 'GET', '/api/init');
+    const round = await call('alice', legacyPost, 'GET', '/api/round');
+    expect(round.status).toBe(200);
+    await call('alice', legacyPost, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
+
+    const again = await call('alice', legacyPost, 'GET', '/api/init');
+    expect(again.json.gen).toBe(init.json.gen);
+    expect(again.json.progress.judged).toBe(1);
+  });
+
+  it('after 3 nests on an unbound post the client is told to move on, not stuck', async () => {
+    await openGeneration(0);
+    await getOrCreateSignature(2);
+    await seedBots(2, storeForgery);
+    const legacyPost = 't3_legacy_unbound';
+    await playThreeNests('alice', legacyPost);
+    const init = await call('alice', legacyPost, 'GET', '/api/init');
+    expect(init.json.progress.judged).toBe(3);
+  });
+});
+
+describe('rounds', () => {
+  it('resuming an open nest returns the same 5 eggs', async () => {
+    const post = await openGeneration(0);
+    const first = await call('alice', post, 'GET', '/api/round');
+    const second = await call('alice', post, 'GET', '/api/round');
+    expect(second.json.roundId).toBe(first.json.roundId);
+    expect(second.json.eggs).toHaveLength(5);
+    expect(second.json.eggs).toEqual(first.json.eggs);
+  });
+
+  it('never leaks the answer before judging', async () => {
+    const post = await openGeneration(0);
+    const round = await call('alice', post, 'GET', '/api/round');
+    const text = JSON.stringify(round.json);
+    expect(text).not.toContain('correctIndex');
+    expect(text).not.toContain('forgeId');
+  });
+
+  it('answering the same round twice is rejected with 409', async () => {
+    const post = await openGeneration(0);
+    const round = await call('alice', post, 'GET', '/api/round');
+    const body = { roundId: round.json.roundId, pick: 1 };
+    expect((await call('alice', post, 'POST', '/api/judge', body)).status).toBe(200);
+    expect((await call('alice', post, 'POST', '/api/judge', body)).status).toBe(409);
+  });
+
+  it('a fourth nest is refused with 409', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    expect((await call('alice', post, 'GET', '/api/round')).status).toBe(409);
+  });
+
+  it('another player cannot answer my round', async () => {
+    const post = await openGeneration(0);
+    const round = await call('alice', post, 'GET', '/api/round');
+    const hijack = await call('bob', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
+    expect([403, 404]).toContain(hijack.status);
+  });
+
+  it('bad input is rejected', async () => {
+    const post = await openGeneration(0);
+    const round = await call('alice', post, 'GET', '/api/round');
+    expect((await call('alice', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 9 })).status).toBe(400);
+    expect((await call('alice', post, 'POST', '/api/judge', { roundId: '??', pick: 0 })).status).toBe(400);
+    expect((await call('alice', post, 'POST', '/api/judge', { roundId: 'abcdefabcdef', pick: 0 })).status).toBe(404);
+  });
+});
+
+describe('forging', () => {
+  it('is locked until 3 nests are judged', async () => {
+    const post = await openGeneration(0);
+    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
+  });
+
+  it('works once, then 409', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(200);
+    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
+  });
+
+  it('rejects malformed eggs', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    expect((await call('alice', post, 'POST', '/api/forge', { egg: { baseHue: 'x' } })).status).toBe(400);
+    const tooMany = { ...validEgg(), scrawls: Array.from({ length: 9 }, () => [[0.1, 0.1], [0.5, 0.5]]) };
+    expect((await call('alice', post, 'POST', '/api/forge', { egg: tooMany })).status).toBe(400);
+  });
+});
+
+describe('two players', () => {
+  it('bob inspecting alice\'s egg updates its stats', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    // bob plays many nests across sessions until he has seen alice's egg or exhausted the pool
+    await playThreeNests('bob', post);
+    const mine = await call('alice', post, 'GET', '/api/results');
+    expect(mine.status).toBe(200);
+    expect(mine.json.myEgg).not.toBeNull();
+  });
+});

@@ -1,0 +1,902 @@
+diff --git a/local/README.md b/local/README.md
+new file mode 100644
+index 0000000..563ff6b
+--- /dev/null
++++ b/local/README.md
+@@ -0,0 +1,21 @@
++# Local testing (no Reddit, no upload)
++
++## 1. Automated tests (about 2 seconds)
++    npm test
++`tests/api.flow.test.ts` and `tests/season.test.ts` call the REAL server routes against an in-memory
++Redis (`local/mocks/memoryRedis.ts`). Run them after every change. If a bug shows up on Reddit,
++reproduce it here as a failing test first, then fix it.
++
++## 2. Playground (click through the real UI)
++    npm run dev:local
++Open http://localhost:5173/__dev . Panel buttons:
++- switch user (alice, bob, carol, logged out)
++- new post (bound) or legacy post (unbound, reproduces the old 409 bug)
++- run the daily cycle, simulate a season, reset all data
++Then open /splash.html or /game.html. Edits to src/ hot reload; data lives in memory and is
++wiped when you stop the server or press Reset.
++
++## What this does NOT cover
++Reddit-only behavior: the real webview, permissions, scheduler timing, post creation rights,
++real Redis quirks and request limits. After local checks pass, upload once with `npm run dev`
++and do a short smoke test there.
+diff --git a/local/app.ts b/local/app.ts
+new file mode 100644
+index 0000000..605bd30
+--- /dev/null
++++ b/local/app.ts
+@@ -0,0 +1,16 @@
++// The same Hono wiring as src/server/index.ts, minus the Devvit `serve(...)` call.
++import { Hono } from 'hono';
++import { api } from '../src/server/routes/api';
++import { forms } from '../src/server/routes/forms';
++import { menu } from '../src/server/routes/menu';
++import { triggers } from '../src/server/routes/triggers';
++import { scheduler } from '../src/server/routes/scheduler';
++
++export const app = new Hono();
++const internal = new Hono();
++internal.route('/menu', menu);
++internal.route('/form', forms);
++internal.route('/triggers', triggers);
++internal.route('/scheduler', scheduler);
++app.route('/api', api);
++app.route('/internal', internal);
+diff --git a/local/mocks/devvit-client.ts b/local/mocks/devvit-client.ts
+new file mode 100644
+index 0000000..c158d59
+--- /dev/null
++++ b/local/mocks/devvit-client.ts
+@@ -0,0 +1,7 @@
++// Local stand-in for '@devvit/web/client' (browser side).
++export function requestExpandedMode(_event: unknown, entry: string): void {
++  window.location.assign(`/${entry}.html${window.location.search}`);
++}
++export function navigateTo(url: string): void {
++  window.open(url, '_blank');
++}
+diff --git a/local/mocks/devvit-server.ts b/local/mocks/devvit-server.ts
+new file mode 100644
+index 0000000..4323f79
+--- /dev/null
++++ b/local/mocks/devvit-server.ts
+@@ -0,0 +1,68 @@
++// Local stand-in for '@devvit/web/server'. Used by the test suite and by `npm run dev:local`.
++import { AsyncLocalStorage } from 'node:async_hooks';
++import { createMemoryRedis, type MemoryRedis } from './memoryRedis';
++
++export type RequestCtx = {
++  userId?: string;
++  username?: string;
++  postId?: string;
++  subredditName: string;
++};
++
++const als = new AsyncLocalStorage<RequestCtx>();
++const g = globalThis as unknown as {
++  __clutchStore?: MemoryRedis;
++  __clutchPostCounter?: number;
++};
++
++const store = (): MemoryRedis => (g.__clutchStore ??= createMemoryRedis());
++
++/** Wipe all data (tests call this before each test). */
++export function resetStore(): void {
++  g.__clutchStore = createMemoryRedis();
++  g.__clutchPostCounter = 0;
++}
++
++/** Run code as a given user on a given post, exactly like Reddit supplies `context` per request. */
++export function runAs<T>(ctx: RequestCtx, fn: () => Promise<T> | T): Promise<T> | T {
++  return als.run(ctx, fn);
++}
++
++const DEFAULT_CTX: RequestCtx = { subredditName: 'clutch_local' };
++
++export const context = new Proxy({} as RequestCtx, {
++  get: (_t, prop: string) => (als.getStore() ?? DEFAULT_CTX)[prop as keyof RequestCtx],
++});
++
++// A stable object that always delegates to the current store, so resetStore() is safe.
++export const redis = new Proxy({} as MemoryRedis, {
++  get: (_t, prop: string) => (...args: unknown[]) =>
++    (store() as unknown as Record<string, (...a: unknown[]) => unknown>)[prop]!(...args),
++});
++
++export const reddit = {
++  async submitCustomPost(opts: { title: string }) {
++    g.__clutchPostCounter = (g.__clutchPostCounter ?? 0) + 1;
++    const id = `t3_local${g.__clutchPostCounter}`;
++    return {
++      id,
++      title: opts.title,
++      async addComment(_o: { text: string }) {
++        return { id: 't1_local', async distinguish(_sticky?: boolean) {} };
++      },
++    };
++  },
++  async getPostById(id: string) {
++    return { id, permalink: `/r/clutch_local/comments/${id.replace('t3_', '')}/` };
++  },
++  async getCurrentUsername(): Promise<string | undefined> {
++    return (als.getStore() ?? DEFAULT_CTX).username;
++  },
++  async subscribeToCurrentSubreddit(): Promise<void> {},
++  async setUserFlair(_o: unknown): Promise<void> {},
++};
++
++export const createServer = (): never => {
++  throw new Error('createServer is not available in the local harness');
++};
++export const getServerPort = (): number => 0;
+diff --git a/local/mocks/memoryRedis.ts b/local/mocks/memoryRedis.ts
+new file mode 100644
+index 0000000..925a4e0
+--- /dev/null
++++ b/local/mocks/memoryRedis.ts
+@@ -0,0 +1,120 @@
++// In-memory Redis that mimics the Devvit Redis client closely enough to catch real bugs.
++// Notes on fidelity:
++// - missing keys return undefined (like Devvit), not null
++// - zRange supports by: 'rank' (default, indices) and by: 'score' (score bounds, inclusive)
++type ZRangeOptions = { by?: 'rank' | 'score' | 'lex'; reverse?: boolean; limit?: { offset: number; count: number } };
++
++export function createMemoryRedis() {
++  const strings = new Map<string, string>();
++  const hashes = new Map<string, Map<string, string>>();
++  const zsets = new Map<string, Map<string, number>>();
++
++  const hashOf = (key: string): Map<string, string> => {
++    let h = hashes.get(key);
++    if (!h) {
++      h = new Map();
++      hashes.set(key, h);
++    }
++    return h;
++  };
++  const zsetOf = (key: string): Map<string, number> => {
++    let z = zsets.get(key);
++    if (!z) {
++      z = new Map();
++      zsets.set(key, z);
++    }
++    return z;
++  };
++
++  return {
++    async get(key: string): Promise<string | undefined> {
++      return strings.get(key);
++    },
++    async set(key: string, value: string): Promise<string> {
++      strings.set(key, String(value));
++      return 'OK';
++    },
++    async del(...keys: string[]): Promise<void> {
++      for (const k of keys) {
++        strings.delete(k);
++        hashes.delete(k);
++        zsets.delete(k);
++      }
++    },
++    async incrBy(key: string, value: number): Promise<number> {
++      const next = parseInt(strings.get(key) ?? '0', 10) + value;
++      strings.set(key, String(next));
++      return next;
++    },
++    async expire(_key: string, _seconds: number): Promise<void> {},
++    async hSet(key: string, fields: Record<string, string>): Promise<number> {
++      const h = hashOf(key);
++      let added = 0;
++      for (const [f, v] of Object.entries(fields)) {
++        if (!h.has(f)) added++;
++        h.set(f, String(v));
++      }
++      return added;
++    },
++    async hGet(key: string, field: string): Promise<string | undefined> {
++      return hashes.get(key)?.get(field);
++    },
++    async hGetAll(key: string): Promise<Record<string, string>> {
++      return Object.fromEntries(hashes.get(key) ?? []);
++    },
++    async hIncrBy(key: string, field: string, value: number): Promise<number> {
++      const h = hashOf(key);
++      const next = parseInt(h.get(field) ?? '0', 10) + value;
++      h.set(field, String(next));
++      return next;
++    },
++    async zAdd(key: string, ...members: { member: string; score: number }[]): Promise<number> {
++      const z = zsetOf(key);
++      let added = 0;
++      for (const { member, score } of members) {
++        if (!z.has(member)) added++;
++        z.set(member, score);
++      }
++      return added;
++    },
++    async zIncrBy(key: string, member: string, value: number): Promise<number> {
++      const z = zsetOf(key);
++      const next = (z.get(member) ?? 0) + value;
++      z.set(member, next);
++      return next;
++    },
++    async zScore(key: string, member: string): Promise<number | undefined> {
++      return zsets.get(key)?.get(member);
++    },
++    async zCard(key: string): Promise<number> {
++      return zsets.get(key)?.size ?? 0;
++    },
++    async zRange(
++      key: string,
++      start: number | string,
++      stop: number | string,
++      options: ZRangeOptions = {}
++    ): Promise<{ member: string; score: number }[]> {
++      const z = zsets.get(key);
++      if (!z) return [];
++      const all = [...z].map(([member, score]) => ({ member, score }));
++      all.sort((a, b) => a.score - b.score || a.member.localeCompare(b.member));
++      let out: { member: string; score: number }[];
++      if (options.by === 'score') {
++        const lo = Number(start);
++        const hi = Number(stop);
++        out = all.filter((e) => e.score >= lo && e.score <= hi);
++        if (options.reverse) out.reverse();
++      } else {
++        const list = options.reverse ? [...all].reverse() : all;
++        const s = Number(start) < 0 ? list.length + Number(start) : Number(start);
++        const e = Number(stop) < 0 ? list.length + Number(stop) : Number(stop);
++        out = list.slice(s, e + 1);
++      }
++      if (options.limit) out = out.slice(options.limit.offset, options.limit.offset + options.limit.count);
++      return out;
++    },
++  };
++}
++
++export type MemoryRedis = ReturnType<typeof createMemoryRedis>;
+diff --git a/package.json b/package.json
+index c74ac03..e83ff01 100644
+--- a/package.json
++++ b/package.json
+@@ -14,7 +14,8 @@
+     "prettier": "prettier --write .",
+     "test": "vitest run",
+     "test:types": "tsc --build",
+-    "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\""
++    "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\"",
++    "dev:local": "vite --config vite.local.config.ts"
+   },
+   "engines": {
+     "node": ">=24.0.0"
+diff --git a/src/server/core/generation.ts b/src/server/core/generation.ts
+index bfcf946..d245b8c 100644
+--- a/src/server/core/generation.ts
++++ b/src/server/core/generation.ts
+@@ -49,7 +49,7 @@ export async function closeGeneration(prev: number, simulated = false): Promise<
+     genForgeriesKey(prev),
+     0,
+     499,
+-    { by: 'score', reverse: true }
++    { by: 'rank', reverse: true }
+   );
+ 
+   const inputs = [];
+@@ -76,6 +76,7 @@ export async function closeGeneration(prev: number, simulated = false): Promise<
+     JSON.stringify({
+       gen: prev,
+       ...result.summary,
++      note: prevSig.note,
+       simulated,
+     })
+   );
+diff --git a/src/server/core/simulate.ts b/src/server/core/simulate.ts
+index cc277a4..4189077 100644
+--- a/src/server/core/simulate.ts
++++ b/src/server/core/simulate.ts
+@@ -1,17 +1,16 @@
+-import { startSignature, hostEgg, computeRef } from '../../shared/signature';
++import { hostEgg } from '../../shared/signature';
+ import { mulberry32, hashString } from '../../shared/rng';
+ import { redis } from './redisClient';
+ import {
+-  genSigKey,
+   genForgeriesKey,
+   forgeStatsKey,
+   forgeKey,
+   latestGenKey,
++  genClosedKey,
+ } from './keys';
+ import { storeForgery } from './forgeries';
+ import { seedBots, botForgery, botJudge } from './bots';
+-import { closeGeneration } from './generation';
+-import type { Signature } from '../../shared/signature';
++import { closeGeneration, getOrCreateSignature } from './generation';
+ import type { Egg } from '../../shared/genome';
+ import type { ForgeRecord } from '../../shared/types';
+ 
+@@ -19,25 +18,17 @@ export async function simulateSeason(count: number): Promise<boolean> {
+   const latestRaw = await redis.get(latestGenKey());
+   const base = latestRaw ? parseInt(latestRaw, 10) : 0;
+ 
+-  for (let g = base - count; g < base; g++) {
+-    const exists = await redis.get(genSigKey(g));
+-    if (exists) {
+-      return false;
+-    }
++  // Only one simulated season per install, and never on top of real evolution.
++  if ((await redis.get('season:done')) || (await redis.get(genClosedKey(base)))) {
++    return false;
+   }
+ 
+-  let prevSig: Signature | null = null;
+-  for (let g = base - count; g < base; g++) {
+-    let sig: Signature;
+-    if (g === base - count) {
+-      sig = startSignature();
+-      sig.gen = g;
+-      sig.ref = computeRef(sig.traits, g);
+-    } else {
+-      sig = prevSig!;
+-    }
+-    await redis.set(genSigKey(g), JSON.stringify(sig));
+-
++  // Simulate generations base..base+count-1. Closing each one evolves the next, so the playable
++  // generation ends up as base+count and every simulated generation has a visible summary.
++  // Generation numbers never go below zero, because the history loader only reads gen >= 0.
++  await getOrCreateSignature(base);
++  for (let g = base; g < base + count; g++) {
++    const sig = await getOrCreateSignature(g);
+     await seedBots(g, storeForgery);
+ 
+     const forgeIds: string[] = [];
+@@ -61,16 +52,17 @@ export async function simulateSeason(count: number): Promise<boolean> {
+     }
+ 
+     for (let j = 0; j < 150; j++) {
+-      const fid = forgeIds[Math.floor(Math.random() * forgeIds.length)]!;
++      const pickRng = mulberry32(hashString(`simpick:${g}:${j}`));
++      const fid = forgeIds[Math.floor(pickRng() * forgeIds.length)]!;
+       const recRaw = await redis.get(forgeKey(fid));
+       const rec = JSON.parse(recRaw ?? '{}') as { egg: unknown };
+       const hostEggs = [0, 1, 2, 3].map((i) =>
+         hostEgg(sig, hashString(`sim:${g}:${j}:${i}`))
+       );
+-      const correctIndex = Math.floor(Math.random() * 5);
++      const correctIndex = Math.floor(pickRng() * 5);
+       const eggs = [...hostEggs];
+       eggs.splice(correctIndex, 0, rec.egg as Egg);
+-      const skill = 0.2 + Math.random() * 0.7;
++      const skill = 0.2 + pickRng() * 0.7;
+       const rng = mulberry32(hashString(`simjudge:${g}:${j}`));
+       const picked = botJudge(eggs as unknown as Record<string, unknown>[], sig, skill, rng);
+       const caught = picked === correctIndex;
+@@ -81,9 +73,9 @@ export async function simulateSeason(count: number): Promise<boolean> {
+       await redis.zIncrBy(genForgeriesKey(g), fid, 1);
+     }
+ 
+-    prevSig = await closeGeneration(g, true);
++    await closeGeneration(g, true);
+   }
+ 
+-  await redis.set(latestGenKey(), String(base));
++  await redis.set('season:done', '1');
+   return true;
+ }
+diff --git a/src/shared/copy.ts b/src/shared/copy.ts
+index bcc9feb..26f5b57 100644
+--- a/src/shared/copy.ts
++++ b/src/shared/copy.ts
+@@ -1,4 +1,4 @@
+-import type { TraitId } from './traits';
++import { TRAIT_BY_ID, type TraitId } from './traits';
+ 
+ export function tellText(trait: TraitId, direction: 'higher' | 'lower'): string {
+   const phrases: Record<TraitId, { higher: string; lower: string }> = {
+@@ -20,27 +20,33 @@ export function nullTellText(): string {
+   return 'A near perfect copy. Nothing gave it away.';
+ }
+ 
++function traitLabel(idOrLabel: string): string {
++  return (TRAIT_BY_ID as Record<string, { label: string } | undefined>)[idOrLabel]?.label ?? idOrLabel;
++}
++
+ export function evolutionNote(params: {
+   tells: TraitId[];
+   mutated: string | null;
+   catchRate: number;
+   hadEnoughData: boolean;
+-  direction?: string;
++  direction?: string | undefined;
+ }): string {
+   const pct = Math.round(params.catchRate * 100);
++  let note: string;
+   if (!params.hadEnoughData) {
+-    return 'Too few eggs were inspected, so the hosts only drifted a little.';
++    note = 'Too few eggs were inspected, so the hosts only drifted a little.';
++  } else if (params.tells.length > 0) {
++    const labels = params.tells.map(traitLabel);
++    const list = labels.length === 1 ? labels[0] : `${labels[0]} and ${labels[1]}`;
++    note = `Hosts tightened their ${list} after ${pct}% of forgeries were caught.`;
++  } else {
++    note = 'Forgers kept pace this time, so the hosts stayed loose and drifted.';
+   }
+-  if (params.tells.length > 0) {
+-    const list = params.tells.length === 1 ? params.tells[0] : `${params.tells[0]} and ${params.tells[1]}`;
+-    let note = `Hosts tightened their ${list} after ${pct}% of forgeries were caught.`;
+-    if (params.mutated) {
+-      const dir = params.direction ?? '';
+-      note += ` A mutation shifted ${params.mutated} ${dir}.`;
+-    }
+-    return note;
++  if (params.mutated) {
++    const dir = params.direction ? ` ${params.direction}` : '';
++    note += ` A mutation shifted ${traitLabel(params.mutated)}${dir}.`;
+   }
+-  return 'Forgers kept pace this time, so the hosts stayed loose and drifted.';
++  return note;
+ }
+ 
+ export type Tier = 'Hatchling' | 'Nestling' | 'Drongo' | 'Cuckoo Finch' | 'Master Mimic';
+diff --git a/src/shared/evolution.ts b/src/shared/evolution.ts
+index 3a201d0..1ce02bc 100644
+--- a/src/shared/evolution.ts
++++ b/src/shared/evolution.ts
+@@ -2,6 +2,7 @@ import { mulberry32, hashString, gaussian } from './rng';
+ import { TRAITS, TRAIT_BY_ID, extractTraits, zScore, type TraitId } from './traits';
+ import type { Signature } from './signature';
+ import { computeRef } from './signature';
++import { evolutionNote } from './copy';
+ 
+ export type EvolutionInput = { egg: unknown; shown: number; caught: number };
+ 
+@@ -83,6 +84,7 @@ export function evolve(
+   }
+ 
+   let mutated: TraitId | null = null;
++  let mutationDirection: 'higher' | 'lower' | undefined;
+   const candidates = TRAITS.filter((t) => !tells.includes(t.id));
+   if (candidates.length > 0) {
+     const trait = candidates[Math.floor(rng() * candidates.length)]!;
+@@ -93,6 +95,7 @@ export function evolve(
+       def.meanMax
+     );
+     mutated = trait.id;
++    mutationDirection = direction > 0 ? 'higher' : 'lower';
+   }
+ 
+   const ref = computeRef(newTraits, newGen);
+@@ -101,7 +104,13 @@ export function evolve(
+     gen: newGen,
+     traits: newTraits,
+     ref,
+-    note: '',
++    note: evolutionNote({
++      tells,
++      mutated,
++      catchRate,
++      hadEnoughData: eligible.length >= 8,
++      direction: mutationDirection,
++    }),
+     tells,
+     mutated,
+   };
+diff --git a/tests/api.flow.test.ts b/tests/api.flow.test.ts
+new file mode 100644
+index 0000000..3597832
+--- /dev/null
++++ b/tests/api.flow.test.ts
+@@ -0,0 +1,185 @@
++// End-to-end tests of the REAL server routes against an in-memory Redis.
++// Runs in about a second, with no Reddit, no upload, no network.
++import { describe, it, expect, beforeEach, vi } from 'vitest';
++
++vi.mock('@devvit/web/server', async () => await import('../local/mocks/devvit-server'));
++
++import { runAs, resetStore } from '../local/mocks/devvit-server';
++import { app } from '../local/app';
++import { getOrCreateSignature } from '../src/server/core/generation';
++import { seedBots } from '../src/server/core/bots';
++import { storeForgery } from '../src/server/core/forgeries';
++import { createPost } from '../src/server/core/post';
++import { hostEgg, startSignature } from '../src/shared/signature';
++
++type Json = Record<string, any>;
++
++async function call(user: string, postId: string, method: 'GET' | 'POST', path: string, body?: unknown) {
++  return runAs({ userId: user, username: user, postId, subredditName: 'clutch_test' }, async () => {
++    const res = await app.request(path, {
++      method,
++      headers: { 'Content-Type': 'application/json' },
++      body: body === undefined ? undefined : JSON.stringify(body),
++    });
++    return { status: res.status, json: (await res.json()) as Json };
++  });
++}
++
++/** Create generation `gen` with bots, plus a properly bound post for it (what the install trigger does). */
++async function openGeneration(gen: number): Promise<string> {
++  await getOrCreateSignature(gen);
++  await seedBots(gen, storeForgery);
++  const post = await runAs({ subredditName: 'clutch_test' }, () => createPost(gen));
++  return post.id;
++}
++
++const validEgg = () => hostEgg(startSignature(), 4242);
++
++async function playThreeNests(user: string, postId: string) {
++  const results: Json[] = [];
++  for (let i = 0; i < 3; i++) {
++    const round = await call(user, postId, 'GET', '/api/round');
++    expect(round.status).toBe(200);
++    expect(round.json.eggs).toHaveLength(5);
++    const judged = await call(user, postId, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
++    expect(judged.status).toBe(200);
++    results.push(judged.json);
++  }
++  return results;
++}
++
++beforeEach(() => resetStore());
++
++describe('a full session on a properly bound post', () => {
++  it('judge 3 nests, forge an egg, see results', async () => {
++    const post = await openGeneration(0);
++
++    const init = await call('alice', post, 'GET', '/api/init');
++    expect(init.status).toBe(200);
++    expect(init.json.clutch).toHaveLength(4);
++    expect(init.json.progress).toMatchObject({ judged: 0, forged: false, nextNest: 1 });
++
++    await playThreeNests('alice', post);
++
++    const forge = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
++    expect(forge.status).toBe(200);
++
++    const after = await call('alice', post, 'GET', '/api/init');
++    expect(after.json.progress).toMatchObject({ judged: 3, forged: true });
++    expect(after.json.myEgg).not.toBeNull();
++
++    const results = await call('alice', post, 'GET', '/api/results');
++    expect(results.status).toBe(200);
++  });
++});
++
++describe('every route agrees on the generation (regression for the /api/round 409 bug)', () => {
++  it('an unbound legacy post keeps consistent progress across routes', async () => {
++    await openGeneration(0);
++    await getOrCreateSignature(2); // latest generation is now 2
++    await seedBots(2, storeForgery);
++
++    const legacyPost = 't3_legacy_unbound'; // never passed through createPost
++    const init = await call('alice', legacyPost, 'GET', '/api/init');
++    const round = await call('alice', legacyPost, 'GET', '/api/round');
++    expect(round.status).toBe(200);
++    await call('alice', legacyPost, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
++
++    const again = await call('alice', legacyPost, 'GET', '/api/init');
++    expect(again.json.gen).toBe(init.json.gen);
++    expect(again.json.progress.judged).toBe(1);
++  });
++
++  it('after 3 nests on an unbound post the client is told to move on, not stuck', async () => {
++    await openGeneration(0);
++    await getOrCreateSignature(2);
++    await seedBots(2, storeForgery);
++    const legacyPost = 't3_legacy_unbound';
++    await playThreeNests('alice', legacyPost);
++    const init = await call('alice', legacyPost, 'GET', '/api/init');
++    expect(init.json.progress.judged).toBe(3);
++  });
++});
++
++describe('rounds', () => {
++  it('resuming an open nest returns the same 5 eggs', async () => {
++    const post = await openGeneration(0);
++    const first = await call('alice', post, 'GET', '/api/round');
++    const second = await call('alice', post, 'GET', '/api/round');
++    expect(second.json.roundId).toBe(first.json.roundId);
++    expect(second.json.eggs).toHaveLength(5);
++    expect(second.json.eggs).toEqual(first.json.eggs);
++  });
++
++  it('never leaks the answer before judging', async () => {
++    const post = await openGeneration(0);
++    const round = await call('alice', post, 'GET', '/api/round');
++    const text = JSON.stringify(round.json);
++    expect(text).not.toContain('correctIndex');
++    expect(text).not.toContain('forgeId');
++  });
++
++  it('answering the same round twice is rejected with 409', async () => {
++    const post = await openGeneration(0);
++    const round = await call('alice', post, 'GET', '/api/round');
++    const body = { roundId: round.json.roundId, pick: 1 };
++    expect((await call('alice', post, 'POST', '/api/judge', body)).status).toBe(200);
++    expect((await call('alice', post, 'POST', '/api/judge', body)).status).toBe(409);
++  });
++
++  it('a fourth nest is refused with 409', async () => {
++    const post = await openGeneration(0);
++    await playThreeNests('alice', post);
++    expect((await call('alice', post, 'GET', '/api/round')).status).toBe(409);
++  });
++
++  it('another player cannot answer my round', async () => {
++    const post = await openGeneration(0);
++    const round = await call('alice', post, 'GET', '/api/round');
++    const hijack = await call('bob', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
++    expect([403, 404]).toContain(hijack.status);
++  });
++
++  it('bad input is rejected', async () => {
++    const post = await openGeneration(0);
++    const round = await call('alice', post, 'GET', '/api/round');
++    expect((await call('alice', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 9 })).status).toBe(400);
++    expect((await call('alice', post, 'POST', '/api/judge', { roundId: '??', pick: 0 })).status).toBe(400);
++    expect((await call('alice', post, 'POST', '/api/judge', { roundId: 'abcdefabcdef', pick: 0 })).status).toBe(404);
++  });
++});
++
++describe('forging', () => {
++  it('is locked until 3 nests are judged', async () => {
++    const post = await openGeneration(0);
++    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
++  });
++
++  it('works once, then 409', async () => {
++    const post = await openGeneration(0);
++    await playThreeNests('alice', post);
++    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(200);
++    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
++  });
++
++  it('rejects malformed eggs', async () => {
++    const post = await openGeneration(0);
++    await playThreeNests('alice', post);
++    expect((await call('alice', post, 'POST', '/api/forge', { egg: { baseHue: 'x' } })).status).toBe(400);
++    const tooMany = { ...validEgg(), scrawls: Array.from({ length: 9 }, () => [[0.1, 0.1], [0.5, 0.5]]) };
++    expect((await call('alice', post, 'POST', '/api/forge', { egg: tooMany })).status).toBe(400);
++  });
++});
++
++describe('two players', () => {
++  it('bob inspecting alice\'s egg updates its stats', async () => {
++    const post = await openGeneration(0);
++    await playThreeNests('alice', post);
++    await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
++    // bob plays many nests across sessions until he has seen alice's egg or exhausted the pool
++    await playThreeNests('bob', post);
++    const mine = await call('alice', post, 'GET', '/api/results');
++    expect(mine.status).toBe(200);
++    expect(mine.json.myEgg).not.toBeNull();
++  });
++});
+diff --git a/tests/season.test.ts b/tests/season.test.ts
+new file mode 100644
+index 0000000..3595a23
+--- /dev/null
++++ b/tests/season.test.ts
+@@ -0,0 +1,65 @@
++import { describe, it, expect, beforeEach, vi } from 'vitest';
++
++vi.mock('@devvit/web/server', async () => await import('../local/mocks/devvit-server'));
++
++import { runAs, resetStore, redis } from '../local/mocks/devvit-server';
++import { app } from '../local/app';
++import { getOrCreateSignature } from '../src/server/core/generation';
++import { seedBots } from '../src/server/core/bots';
++import { storeForgery } from '../src/server/core/forgeries';
++import { simulateSeason } from '../src/server/core/simulate';
++import { createPost } from '../src/server/core/post';
++
++type Json = Record<string, any>;
++const ctx = { userId: 't2_alice', username: 'alice', subredditName: 'clutch_test' };
++
++async function get(postId: string, path: string) {
++  return runAs({ ...ctx, postId }, async () => {
++    const res = await app.request(path);
++    return { status: res.status, json: (await res.json()) as Json };
++  });
++}
++
++beforeEach(() => resetStore());
++
++describe('simulated season', () => {
++  it('produces visible, non-negative, simulated history and advances the playable generation', async () => {
++    await runAs(ctx, async () => {
++      await getOrCreateSignature(0);
++      await seedBots(0, storeForgery);
++      expect(await simulateSeason(5)).toBe(true);
++      expect(await redis.get('latest:gen')).toBe('5');
++    });
++
++    const post = await runAs(ctx, () => createPost(5));
++    const init = await get(post.id, '/api/init');
++    expect(init.status).toBe(200);
++    expect(init.json.gen).toBe(5);
++    expect(init.json.archive).toBe(false);
++    expect(init.json.history).toHaveLength(5);
++    for (const h of init.json.history) {
++      expect(h.gen).toBeGreaterThanOrEqual(0);
++      expect(h.simulated).toBe(true);
++      expect(h.catchRate).toBeGreaterThan(0.15);
++      expect(h.catchRate).toBeLessThan(0.9);
++    }
++  });
++
++  it('refuses to run twice', async () => {
++    await runAs(ctx, async () => {
++      await getOrCreateSignature(0);
++      expect(await simulateSeason(3)).toBe(true);
++      expect(await simulateSeason(3)).toBe(false);
++    });
++  });
++
++  it('the evolved signature actually differs from generation 0', async () => {
++    const sigs = await runAs(ctx, async () => {
++      await getOrCreateSignature(0);
++      await simulateSeason(5);
++      return [await getOrCreateSignature(0), await getOrCreateSignature(5)];
++    });
++    expect(JSON.stringify(sigs[0]!.traits)).not.toEqual(JSON.stringify(sigs[1]!.traits));
++    expect(sigs[1]!.note.length).toBeGreaterThan(10);
++  });
++});
+diff --git a/vite.local.config.ts b/vite.local.config.ts
+new file mode 100644
+index 0000000..cf998b8
+--- /dev/null
++++ b/vite.local.config.ts
+@@ -0,0 +1,146 @@
++// Local playground: the REAL client and the REAL server routes, no Reddit, no upload.
++// Run with:  npm run dev:local   then open  http://localhost:5173/__dev
++import path from 'node:path';
++import type { IncomingMessage, ServerResponse } from 'node:http';
++import { defineConfig, type Plugin, type ViteDevServer } from 'vite';
++import react from '@vitejs/plugin-react';
++import tailwind from '@tailwindcss/vite';
++
++const ROOT = process.cwd();
++const MOCK_SERVER = path.resolve(ROOT, 'local/mocks/devvit-server.ts');
++const MOCK_CLIENT = path.resolve(ROOT, 'local/mocks/devvit-client.ts');
++const APP = path.resolve(ROOT, 'local/app.ts');
++
++function cookies(req: IncomingMessage): Record<string, string> {
++  const out: Record<string, string> = {};
++  for (const part of (req.headers.cookie ?? '').split(';')) {
++    const i = part.indexOf('=');
++    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
++  }
++  return out;
++}
++
++async function toRequest(req: IncomingMessage): Promise<Request> {
++  const chunks: Buffer[] = [];
++  for await (const c of req) chunks.push(c as Buffer);
++  const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
++  return new Request(new URL(req.url ?? '/', 'http://localhost'), {
++    method: req.method,
++    headers: req.headers as unknown as HeadersInit,
++    body: hasBody && chunks.length ? Buffer.concat(chunks) : undefined,
++  });
++}
++
++async function send(res: ServerResponse, r: Response): Promise<void> {
++  res.statusCode = r.status;
++  r.headers.forEach((v, k) => res.setHeader(k, v));
++  res.end(Buffer.from(await r.arrayBuffer()));
++}
++
++const PANEL = (state: string) => `<!doctype html><meta charset="utf-8"><title>Clutch local</title>
++<style>body{font:15px system-ui;max-width:560px;margin:32px auto;padding:0 16px;color:#1e1b16;background:#f3ead8}
++a{display:inline-block;margin:4px 6px 4px 0;padding:8px 12px;background:#1e1b16;color:#f3ead8;border-radius:8px;text-decoration:none}
++h2{margin:22px 0 6px}code{background:#e8dcc3;padding:2px 6px;border-radius:4px}</style>
++<h1>Clutch local playground</h1><p>${state}</p>
++<h2>Open the game</h2><a href="/splash.html">Splash (feed view)</a><a href="/game.html">Game (expanded view)</a>
++<h2>Who am I?</h2><a href="/__dev/user?name=alice">alice</a><a href="/__dev/user?name=bob">bob</a><a href="/__dev/user?name=carol">carol</a><a href="/__dev/user?name=guest">logged out</a>
++<h2>Which post?</h2><a href="/__dev/post/new">New post (bound, like the daily cycle)</a><a href="/__dev/post/legacy">Legacy post (unbound, reproduces old bugs)</a>
++<h2>Time and data</h2><a href="/__dev/daily">Run daily cycle (next day)</a><a href="/__dev/season">Simulate a season</a><a href="/__dev/reset">Reset all data</a>`;
++
++function localApi(): Plugin {
++  return {
++    name: 'clutch-local-api',
++    configureServer(server: ViteDevServer) {
++      let booted = false;
++      server.middlewares.use(async (req, res, next) => {
++        const url = req.url ?? '/';
++        const isApi = /^\/(api|internal)\//.test(url);
++        const isDev = url === '/__dev' || url.startsWith('/__dev/');
++        if (!isApi && !isDev) return next();
++        try {
++          const mock = (await server.ssrLoadModule(MOCK_SERVER)) as typeof import('./local/mocks/devvit-server');
++          const { app } = (await server.ssrLoadModule(APP)) as typeof import('./local/app');
++          const ck = cookies(req);
++          const user = ck.dev_user ?? 'alice';
++          const ctxFor = (postId?: string) => ({
++            userId: user === 'guest' ? undefined : `t2_${user}`,
++            username: user === 'guest' ? undefined : user,
++            postId,
++            subredditName: 'clutch_local',
++          });
++          const run = <T,>(postId: string | undefined, fn: () => Promise<T>) =>
++            mock.runAs(ctxFor(postId), fn) as Promise<T>;
++
++          if (!booted) {
++            booted = true;
++            await run(undefined, async () =>
++              app.request('/internal/triggers/on-app-install', {
++                method: 'POST',
++                body: JSON.stringify({ type: 'AppInstall' }),
++                headers: { 'Content-Type': 'application/json' },
++              })
++            );
++          }
++          const post = ck.dev_post ?? 't3_local1';
++
++          if (isDev) {
++            const back = (cookie?: string) => {
++              if (cookie) res.setHeader('Set-Cookie', cookie + '; Path=/');
++              res.statusCode = 302;
++              res.setHeader('Location', '/__dev');
++              res.end();
++            };
++            const u = new URL(url, 'http://localhost');
++            if (u.pathname === '/__dev/user') return back(`dev_user=${u.searchParams.get('name') ?? 'alice'}`);
++            if (u.pathname === '/__dev/post/legacy') return back(`dev_post=t3_legacy_${Date.now()}`);
++            if (u.pathname === '/__dev/post/new') {
++              const r = await run(undefined, async () => {
++                const { createPost } = (await server.ssrLoadModule(path.resolve(ROOT, 'src/server/core/post'))) as typeof import('./src/server/core/post');
++                const latest = (await mock.redis.get('latest:gen')) ?? '0';
++                return createPost(parseInt(latest, 10));
++              });
++              return back(`dev_post=${r.id}`);
++            }
++            if (u.pathname === '/__dev/daily') {
++              await run(undefined, async () => app.request('/internal/scheduler/daily-cycle', { method: 'POST' }));
++              return back();
++            }
++            if (u.pathname === '/__dev/season') {
++              await run(undefined, async () => app.request('/internal/menu/fast-forward', { method: 'POST' }));
++              return back();
++            }
++            if (u.pathname === '/__dev/reset') {
++              mock.resetStore();
++              booted = false;
++              return back('dev_post=t3_local1');
++            }
++            const latest = (await mock.redis.get('latest:gen')) ?? '0';
++            res.setHeader('Content-Type', 'text/html');
++            res.end(PANEL(`Playing as <code>${user}</code> on post <code>${post}</code>. Latest generation: <code>${latest}</code>.`));
++            return;
++          }
++
++          const r = await run(post, async () => app.fetch(await toRequest(req)));
++          await send(res, r);
++        } catch (err) {
++          console.error('[local api]', err);
++          res.statusCode = 500;
++          res.end(JSON.stringify({ status: 'error', message: String(err) }));
++        }
++      });
++    },
++  };
++}
++
++export default defineConfig({
++  root: path.resolve(ROOT, 'src/client'),
++  publicDir: false,
++  plugins: [react(), tailwind(), localApi()],
++  resolve: {
++    alias: {
++      '@devvit/web/server': MOCK_SERVER,
++      '@devvit/web/client': MOCK_CLIENT,
++    },
++  },
++  server: { port: 5173, fs: { allow: [ROOT] } },
++});

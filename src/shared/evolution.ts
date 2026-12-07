@@ -2,6 +2,7 @@ import { mulberry32, hashString, gaussian } from './rng';
 import { TRAITS, TRAIT_BY_ID, extractTraits, zScore, type TraitId } from './traits';
 import type { Signature } from './signature';
 import { computeRef } from './signature';
+import { evolutionNote } from './copy';
 
 export type EvolutionInput = { egg: unknown; shown: number; caught: number };
 
@@ -83,6 +84,7 @@ export function evolve(
   }
 
   let mutated: TraitId | null = null;
+  let mutationDirection: 'higher' | 'lower' | undefined;
   const candidates = TRAITS.filter((t) => !tells.includes(t.id));
   if (candidates.length > 0) {
     const trait = candidates[Math.floor(rng() * candidates.length)]!;
@@ -93,6 +95,7 @@ export function evolve(
       def.meanMax
     );
     mutated = trait.id;
+    mutationDirection = direction > 0 ? 'higher' : 'lower';
   }
 
   const ref = computeRef(newTraits, newGen);
@@ -101,7 +104,13 @@ export function evolve(
     gen: newGen,
     traits: newTraits,
     ref,
-    note: '',
+    note: evolutionNote({
+      tells,
+      mutated,
+      catchRate,
+      hadEnoughData: eligible.length >= 8,
+      direction: mutationDirection,
+    }),
     tells,
     mutated,
   };

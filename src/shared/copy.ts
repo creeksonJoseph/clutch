@@ -1,4 +1,4 @@
-import type { TraitId } from './traits';
+import { TRAIT_BY_ID, type TraitId } from './traits';
 
 export function tellText(trait: TraitId, direction: 'higher' | 'lower'): string {
   const phrases: Record<TraitId, { higher: string; lower: string }> = {
@@ -20,27 +20,33 @@ export function nullTellText(): string {
   return 'A near perfect copy. Nothing gave it away.';
 }
 
+function traitLabel(idOrLabel: string): string {
+  return (TRAIT_BY_ID as Record<string, { label: string } | undefined>)[idOrLabel]?.label ?? idOrLabel;
+}
+
 export function evolutionNote(params: {
   tells: TraitId[];
   mutated: string | null;
   catchRate: number;
   hadEnoughData: boolean;
-  direction?: string;
+  direction?: string | undefined;
 }): string {
   const pct = Math.round(params.catchRate * 100);
+  let note: string;
   if (!params.hadEnoughData) {
-    return 'Too few eggs were inspected, so the hosts only drifted a little.';
+    note = 'Too few eggs were inspected, so the hosts only drifted a little.';
+  } else if (params.tells.length > 0) {
+    const labels = params.tells.map(traitLabel);
+    const list = labels.length === 1 ? labels[0] : `${labels[0]} and ${labels[1]}`;
+    note = `Hosts tightened their ${list} after ${pct}% of forgeries were caught.`;
+  } else {
+    note = 'Forgers kept pace this time, so the hosts stayed loose and drifted.';
   }
-  if (params.tells.length > 0) {
-    const list = params.tells.length === 1 ? params.tells[0] : `${params.tells[0]} and ${params.tells[1]}`;
-    let note = `Hosts tightened their ${list} after ${pct}% of forgeries were caught.`;
-    if (params.mutated) {
-      const dir = params.direction ?? '';
-      note += ` A mutation shifted ${params.mutated} ${dir}.`;
-    }
-    return note;
+  if (params.mutated) {
+    const dir = params.direction ? ` ${params.direction}` : '';
+    note += ` A mutation shifted ${traitLabel(params.mutated)}${dir}.`;
   }
-  return 'Forgers kept pace this time, so the hosts stayed loose and drifted.';
+  return note;
 }
 
 export type Tier = 'Hatchling' | 'Nestling' | 'Drongo' | 'Cuckoo Finch' | 'Master Mimic';
