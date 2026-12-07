@@ -149,7 +149,7 @@ export function ResultCard({ init }: ResultCardProps) {
         </section>
       )}
 
-      <section className="flex flex-col gap-2 border-t border-straw pt-3" aria-labelledby="daily-record-heading">
+      <section className="flex flex-col gap-2 pt-1" aria-labelledby="daily-record-heading">
         <h3 id="daily-record-heading" className="text-base font-display font-semibold text-ink">Your progress</h3>
         <div className="flex items-center justify-between text-sm">
           <span className="text-ink-soft">Total investigations</span>
