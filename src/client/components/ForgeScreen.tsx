@@ -194,7 +194,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
       <button
         onClick={layEgg}
         disabled={laying}
-        className="w-full h-12 rounded bg-ink text-paper text-sm font-semibold cursor-pointer disabled:opacity-50 transition-colors"
+        className="self-end h-10 px-4 bg-ink text-paper text-sm font-semibold cursor-pointer disabled:opacity-50 transition-colors"
       >
         {laying ? 'Laying...' : 'Lay egg'}
       </button>
