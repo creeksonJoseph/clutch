@@ -55,16 +55,29 @@ export async function getBroodState(gen: number, uid: string): Promise<BroodStat
     redis.get(genUserForgeIdKey(gen, uid)),
   ]);
   const judged = judgedRaw ? Math.max(0, parseInt(judgedRaw, 10) || 0) : 0;
-  const cycle = Math.floor(judged / 3);
-  let cycleJudged = judged % 3;
+  let cycle: number;
+  let cycleJudged: number;
 
-  // A legacy player who completed the old three-nest + one-egg flow starts a fresh brood.
-  if (judged >= 3 && latestForgeId) {
-    cycleJudged = 0;
+  if (cycleRaw !== undefined) {
+    cycle = Math.max(0, parseInt(cycleRaw, 10) || 0);
+    cycleJudged = cycleJudgedRaw !== undefined
+      ? Math.max(0, Math.min(3, parseInt(cycleJudgedRaw, 10) || 0))
+      : Math.max(0, Math.min(3, judged - cycle * 3));
+  } else if (cycleJudgedRaw !== undefined) {
+    cycleJudged = Math.max(0, Math.min(3, parseInt(cycleJudgedRaw, 10) || 0));
+    cycle = Math.max(0, Math.floor((judged - cycleJudged) / 3));
+  } else if (judged >= 3 && latestForgeId) {
+    // Legacy players who already laid their one permitted egg start a fresh brood.
+    cycle = Math.floor(judged / 3);
+    cycleJudged = judged % 3;
   } else if (judged >= 3) {
+    // Legacy players who judged three nests but have not forged still need their egg.
+    cycle = Math.floor((judged - 1) / 3);
     cycleJudged = 3;
+  } else {
+    cycle = 0;
+    cycleJudged = judged;
   }
-
   await redis.set(cycleKey, String(cycle));
   await redis.set(cycleJudgedKey, String(cycleJudged));
   return { cycle, cycleJudged };
