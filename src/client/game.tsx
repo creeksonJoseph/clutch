@@ -128,7 +128,7 @@ export const Game = () => {
                 </p>
                 <p className="text-xs text-ink-soft">
                   {judgeResult.forger.isBot
-                    ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'} (NPC)`
+                    ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}`
                     : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}
                 </p>
                 <TellHint tell={judgeResult.tell} />
