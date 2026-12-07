@@ -5,6 +5,7 @@ import { getDetectiveMastery, getForgerMastery } from '../../shared/mastery';
 import { useCounter } from '../hooks/useCounter';
 import { api } from '../api';
 import { EggSvg } from './EggSvg';
+import { RivalAvatar } from './RivalAvatar';
 
 type ResultCardProps = { init: InitResponse };
 
@@ -112,8 +113,11 @@ export function ResultCard({ init }: ResultCardProps) {
           <ul className="flex flex-col gap-2">
             {data.botInspections.slice(-5).reverse().map((entry) => (
               <li key={entry.botId} className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-semibold">{entry.botName}</span>
-                <span className={entry.caught ? 'text-rust font-medium' : 'text-moss font-medium'}>{entry.caught ? 'Spotted it' : 'Fooled'}</span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <RivalAvatar id={entry.botId} size={32} />
+                  <span className="truncate font-semibold">{entry.botName}</span>
+                </div>
+                <span className={entry.caught ? 'shrink-0 text-rust font-medium' : 'shrink-0 text-moss font-medium'}>{entry.caught ? 'Spotted it' : 'Fooled'}</span>
               </li>
             ))}
           </ul>
