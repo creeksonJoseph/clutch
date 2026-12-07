@@ -290,9 +290,8 @@ describe('forging', () => {
     expect(rematchVerdict.json.forger.familiar).toBe(true);
 
     const results = await call('alice', post, 'GET', '/api/results');
-    expect(results.json.rivalRecords).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: rematchEgg.authorId, encounters: expect.any(Number) }),
-    ]));
+    const rematchRecord = results.json.rivalRecords.find((rival: { id: string }) => rival.id === rematchEgg.authorId);
+    expect(rematchRecord?.encounters).toBeGreaterThanOrEqual(2);
   });
 
   it('replenishes rival eggs after a player has seen the original pool', async () => {
