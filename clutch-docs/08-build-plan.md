@@ -178,7 +178,7 @@ The original M0-M9 checklist describes the initial daily-game implementation. It
 | G2 | Nest as game home | The Nest always offers a meaningful next action. No completed-day dead end or forced landing on a statistics page. |
 | G3 | Investigation and reveal quality | Egg selection, reveal, character reaction, and tell feedback form one satisfying interaction. |
 | G4 | Rivals and rematches | Implemented: six named rivals each seed four eggs, rival stats aggregate by character, personal encounters are recorded, fresh eggs from familiar rivals are prioritised for rematches, and the UI shows grounded rivalry records. CI passed; Reddit playtest pending. |
-| G5 | First rotating challenge/event | Ship one event that changes the actual investigation rules or egg pool, with a clear one-line instruction. |
+| G5 | First rotating challenge/event | Implemented: Rival Spotlight rotates the named rival each generation, selects one of their unseen eggs as the fake, reveals only the rival identity, and records a successful catch. One attempt per player per generation. CI pending. |
 | G6 | Living evolution | Community outcomes change future host signatures in ways players can see and respond to. |
 | G7 | Skill mastery | Titles and achievements reward demonstrated detection and deception skill. |
 | G8 | Visual identity and polish | Cohesive nest environment, expressive characters, tactile egg interactions, subtle motion, responsive layouts, and accessibility review. |
