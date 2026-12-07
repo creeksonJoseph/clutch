@@ -1,74 +1,153 @@
 # 01 - Game design
 
-## The idea in plain words
+## Product vision
 
-In nature, some cuckoos lay a forged egg in another bird's nest. If the host does not notice, she raises the cuckoo's chick. Hosts fight back by evolving egg patterns that are hard to copy. Cuckoos then get better at copying. Clutch turns that arms race into a daily game where real players play both sides.
+Clutch is a competitive evolutionary deception game. Players investigate suspicious eggs, create forgeries to fool other players, compete against recognisable rivals, and influence how an entire species evolves.
 
-Each day is one "generation". Every generation has:
+The central fantasy is simple: you are part of an evolving bird ecosystem where nobody knows which eggs are genuine and everyone is trying to outsmart everyone else.
 
-- a **host signature**: the pattern the host birds' eggs follow that day (colors, speckles, a ring of blotches, and hand-drawn-looking scrawl lines),
-- a **pool of forged eggs** made by players and by bots,
-- a **result**: which forgeries got caught, and which traits gave them away.
+Clutch should feel like a game world, not a statistics dashboard. The nest is the player's home. Eggs are physical objects in that world. Investigations are mysteries, verdicts are reveals, forging is creative deception, and evolution changes the world players return to.
 
-At the end of the day the game studies which traits gave forgeries away and evolves tomorrow's host signature. The community watches the species evolve.
+## Core design principles
 
-## Player journey (target: about 90 seconds)
+1. **Never close the game after a milestone.** Completing the introductory three investigations or laying an egg must not turn the Nest into a dead end. Players should always have another meaningful activity.
+2. **Make deduction the core skill.** Players should learn to recognise genuine host patterns, compare clues, and explain why an egg looks suspicious.
+3. **Make forging strategic.** Players study real host eggs and create an imitation intended to fool a changing set of judges.
+4. **Make outcomes feel like moments.** A verdict should have anticipation, a clear reveal, a character reaction, and a useful explanation.
+5. **Make the ecosystem feel alive.** Generations, rival behaviour, community events, and egg appearances should make the world feel active.
+6. **Keep the experience understandable.** Each screen has one short instruction. Do not rely on long tutorials or walls of explanatory text.
+7. **Keep competition honest.** Familiar rivals can have character and personality, but the UI must not falsely claim they are real Reddit users.
+8. **Avoid feature bloat.** No generic shop, premium currency, or unrelated progression systems.
 
-1. **Feed preview (splash).** A small animated nest with the host clutch. Text: generation number and one line. A single button: Play (or "See how your egg is doing" if the player already finished today).
-2. **Judge 3 nests.** Each nest shows 5 eggs. One is a forgery. The player taps the one they think is fake. Instant reveal: the fake cracks open (caught) or the player's tapped real egg is thrown out of the nest (fooled). A one-line "tell" hint explains the biggest giveaway. Then the next nest.
-3. **Forge an egg.** Unlocks after 3 nests. The player sees the host clutch at the top and builds a forgery with sliders and a pen for scrawl lines. Button: Lay egg.
-4. **Result card (the only end screen).** Shows: the player's egg, how many hosts it has fooled so far (or "waiting for hosts"), nests caught out of 3, streak, title, and the generation's evolution note. Buttons: Discuss in comments, and Join the subreddit.
-5. **Return visits.** Opening the post again goes straight to the result card with updated numbers, because other players keep judging the player's egg all day. This is the re-engagement loop.
+## The repeatable player loop
 
-## Rules
+1. **Enter the nest.** The Nest is the default home screen. It presents an inviting, readable nest and the next available activity.
+2. **Investigate.** The player sees five eggs, studies their appearance, and chooses the suspicious one. The game reveals the answer and explains the strongest tell.
+3. **Learn.** Genuine host eggs remain visible as a reference. Players learn the current species signature and patterns that distinguish a forgery.
+4. **Forge.** The player creates an egg that belongs in the host nest. The reference clutch stays prominent while they work.
+5. **Release and discover.** The egg enters the generation's forgery pool. Human players and familiar rivals inspect it over time. The player can return to see who was fooled and who caught it.
+6. **Adapt.** Inspection and forgery outcomes contribute to the ecosystem's evolution. The next generation changes the host signature and asks players to adapt again.
+7. **Repeat.** Players can continue investigating and forging after completing the introductory set. Daily milestones may refresh, but they do not lock the player out of the game.
 
-- One session per player per generation: exactly 3 judged nests and exactly 1 forged egg.
-- A player never judges their own egg and never sees the same forgery twice in one generation.
-- The forge step is locked until the 3 nests are judged. This teaches what gives forgeries away before the player tries to hide it.
-- Posts are never "closed". Any past generation post stays fully playable in **archive mode**: judging and forging still work, but eggs made after the generation closed do not influence evolution, and the streak is not updated. A small tag says "Archive". This keeps the demo post playable for judges after the deadline.
-- Players cannot see which egg is fake before answering. The server holds the answer.
+The daily generation is a world/evolution cadence, not a one-session lockout. A generation can have daily challenges and a shared host signature while the player's core activities remain available.
 
-## Scoring and progress
+## Home and screen roles
 
-- **Detection:** caught nests out of 3 for this generation.
-- **Fool rate:** `fooled / shown` for the player's egg, where `shown` is how many judges have inspected it. Show the number only when `shown >= 3`; before that show "waiting for hosts".
-- **Streak:** number of consecutive generations (days) the player finished a full session. Resets to 1 after a missed day. Not updated in archive mode.
-- **Title (flair tier):** computed from lifetime stats.
-  - Under 3 completed days: `Hatchling`
-  - Otherwise let `rating = (lifetimeDetectionRate + lifetimeFoolRate) / 2` (use 0.5 for a rate with no data yet):
-    - rating below 0.45: `Nestling`
-    - 0.45 to below 0.60: `Drongo`
-    - 0.60 to below 0.75: `Cuckoo Finch`
-    - 0.75 or more: `Master Mimic`
-  - Show the title on the result card. Stretch goal: also set Reddit user flair (see `05-api-spec.md`, section "Flair").
-- **Hall of Forgers (stretch):** top 5 forgeries of the generation by fool rate with at least 5 inspections.
+- **The Nest:** the home screen and primary play destination. It should foreground the next playable investigation or challenge, not a dashboard of cards.
+- **Forge:** a focused creative activity with genuine host eggs visible as reference.
+- **Your Egg:** personal forgery performance, recent verdicts, and what the player can learn. Keep the verdict feed bounded and readable.
+- **Hall:** community competition. Human forgers and character rivals are distinct lists, not one misleading ranking.
+- **Evolution:** show how the species and host signature are changing. Avoid turning this into another leaderboard.
 
-## Bots (honest by design)
+Navigation supports the game. It should not make the player feel like they are browsing a website.
 
-Judges will play alone, so a real crowd cannot be assumed. Each generation is seeded with 24 computer-made forgeries ("wild cuckoos") of mixed skill. The UI never claims a bot egg was made by a person: bot authors display as `a wild cuckoo`. The how-it-works line on the result card says: "Some forgeries are made by wild cuckoos (computer players) so there is always a nest to inspect." Bot eggs never appear in leaderboards, streaks, or titles.
+## Investigation and judging
 
-## Content calibration (difficulty stays fair)
+The nest contains four genuine host eggs and one forgery. Genuine eggs are generated from the current host signature with natural variation. The forgery comes from the generation's available player or rival pool.
 
-The target catch rate is about 50 percent (judges catch half of forgeries). Each day the bot skill average is adjusted toward that target (see `06-daily-cycle-evolution-bots.md`). The first nest a new player sees is always an easy one: pick the forgery from the pool whose bot skill is lowest. After that nests are random from the least-inspected forgeries.
+The player should be able to compare eggs and understand the visual clues. The current implementation supports selecting one egg and receiving a tell after the verdict. Future investigation actions should only be added if they create meaningful deduction rather than extra clicks.
 
-## Reddit-native features used
+A reveal should:
+- clearly show whether the player caught the forgery,
+- identify the forged egg,
+- react through the cuckoo or another character,
+- explain the most useful giveaway,
+- offer a clear next action.
 
-- **Comments:** the result card has a "Discuss your tells" button that opens the post's comment thread. The scheduler also posts a stickied comment on each daily post with the prompt: "What gave the fakes away today?"
-- **Flair/titles:** Hatchling to Master Mimic.
-- **Streaks:** per-user streak.
-- **Subscribe prompt:** a "Join r/<subreddit>" button on the result card (once).
-- **Daily post:** new post every day at 00:01 UTC.
-- The game is not about Reddit itself. It is about community behavior (an evolving shared species), which is the Reddit-y part.
+Correct and incorrect answers should both teach. Avoid shaming or guilt-tripping the player.
 
-## Out of scope (do not build)
+## Forging
 
-Accounts or login screens, multiplayer real-time play, sound packs, shop or currency, 3D, image uploads, chat, anything needing third-party APIs.
+The forge screen must show actual genuine host eggs as a prominent reference, not a tiny decorative strip. The player should understand the target species before changing their egg.
+
+The goal is not to maximise a generic score. It is to make a convincing imitation against the current host signature and the inspection tendencies of the judges likely to encounter it.
+
+A successful forgery should feel like a clever achievement. A caught forgery should expose a useful lesson.
+
+## Familiar rivals
+
+The existing named personalities are a foundation:
+- Professor Peck
+- Cuckoo Zero
+- Mother Hen
+- Magpie Pip
+- Wrenny
+- Blind Beak
+
+Give rivals recognisable tendencies through their actual judging behaviour. For example, a rival may pay closer attention to speckle patterns or be more forgiving of colour variation. Their displayed records and reactions must be based on real recorded game outcomes.
+
+Longer-term direction:
+- recognisable rival profiles and recent encounters,
+- player-to-player rematches and head-to-head records,
+- rival reactions that acknowledge genuine previous outcomes,
+- separate rival standings from the human Hall.
+
+Do not add fake memories, fake social proof, or claims that a character is a human player.
+
+## Engagement and return reasons
+
+Potential systems, to be designed and balanced before implementation:
+
+### Daily challenges and community events
+Examples include Perfect Imitation (find an almost flawless forgery), Brood Panic (identify multiple suspicious eggs), Blind Inspection (one clue type is hidden), The Old Nest (investigate a previous generation's eggs), and Cuckoo Invasion (a wave of difficult forgeries).
+
+Events should change the play experience, not merely award a badge for opening the app.
+
+### Rivalries and rematches
+Players should be able to recognise opponents they have actually encountered, see a grounded head-to-head record, and encounter their eggs again when the rules allow it.
+
+### Mastery and achievements
+Long-term titles should reward demonstrated skills, not purchases or arbitrary activity. Examples:
+- Sharp Eye: consistently identify forgeries.
+- Master Mimic: fool experienced judges.
+- Pattern Reader: identify subtle visual inconsistencies.
+- Ghost Cuckoo: achieve a strong deception record.
+- Nest Guardian: maintain a strong detection record.
+
+Exact thresholds and anti-farming rules are not decided yet.
+
+### Living evolution
+Community outcomes should influence future host signatures. If a particular trait repeatedly fools judges, the species should adapt in a visible and strategically meaningful way. Evolution must affect gameplay, not just a chart or decorative artwork.
+
+## Visual and interaction direction
+
+Target a cohesive, illustrated storybook nature aesthetic:
+- eggs visibly resting in nests rather than presented like catalogue products,
+- expressive bird characters integrated into the world,
+- tactile egg selection and clear feedback,
+- satisfying reveal and forge transitions,
+- subtle ambient movement that does not compete with the task,
+- responsive layouts that preserve the nest and controls on small screens,
+- optional, restrained sound effects only if they improve feedback.
+
+The cuckoo mascot is a guide and emotional reaction, not the main attraction. Keep it small and unobtrusive.
+
+## Current implementation versus target
+
+The existing implementation already provides:
+- generated genuine host eggs and a generation host signature,
+- one forged egg among four genuine eggs in an investigation nest,
+- a three-investigation introductory flow,
+- an egg forge using host eggs as reference,
+- named rival forgeries and automated rival inspections,
+- personal egg results, a human Hall, a separate rival board, and an evolution view,
+- an animated cuckoo guide and clearer screen instructions.
+
+The current server still enforces three investigations and one forgery per user per generation. Repeatable play, additional forging opportunities, richer investigation, event modes, player rematches, mastery achievements, and a more immersive visual world are target work, not completed features.
+
+## Out of scope for the current redesign
+
+- Generic currency, shops, paid boosts, or loot boxes.
+- Real-time multiplayer that requires players to be online simultaneously.
+- Unrelated mini-games that do not reinforce deduction, deception, rivalry, or evolution.
+- Fake player identities or fabricated social interactions.
+- Large tutorials and dense stat dashboards.
 
 ## Hackathon judging map
 
-| Criterion | Where it is satisfied |
+| Criterion | How Clutch should satisfy it |
 |---|---|
-| Delightful UX | Instant reveal animations, 10 second learning curve, no text walls. |
-| Polish | Archive mode, empty/loading/error states, viewport-fit layout, accessibility rules in `07-ui-spec.md`. |
-| Reddit-y | Shared species evolving from community behavior, comments thread, flair titles, streaks. |
-| Daily content | New generation each day, new host signature, new forgery pool, visible evolution history. |
+| Delightful UX | Clear investigations, tactile eggs, expressive reveals, and a satisfying forge. |
+| Polish | Consistent art direction, responsive layouts, useful feedback, and reliable repeatable play. |
+| Reddit community feel | Shared evolving species, human competition, comments, and recognisable rival encounters. |
+| Daily content | Changing generations, host signatures, challenges, and community events. |
