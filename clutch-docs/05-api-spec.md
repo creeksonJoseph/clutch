@@ -90,6 +90,7 @@ export type JudgeResponse = {
   caught: boolean;
   tell: { trait: TraitId; text: string } | null;   // the biggest giveaway of this forgery
   forger: { name: string | null; isBot: boolean; familiar?: boolean }; // familiar is true after a previous encounter with this named rival
+  challengeResult?: { success: boolean; rivalName: string };
   forgeryStats: { shown: number; caught: number }; // after this judgment
   progress: Progress;
 };
@@ -134,12 +135,13 @@ export type ResultsResponse = {
   board: { name: string; foolRate: number; shown: number }[];               // Hall of Forgers, max 5, humans only
   botBoard?: { id: string; name: string; title: string; style: string; foolRate: number; shown: number; isBot: true }[];
   rivalRecords?: { id: string; name: string; title: string; style: string; encounters: number; caught: number; fooled: number; lastEncounter: number }[];
+  challengeWins?: number;
 };
 ```
 
 `board`: read all human forgery IDs from `gen:{gen}:humans`, aggregate shown/caught counts by author ID across all their eggs, apply the five-inspection threshold to the aggregate, sort by fool rate, and return at most five players. A player appears once even when they have multiple eggs.
 
-`botBoard`: aggregate inspection stats across all eggs belonging to each named rival personality. Return one entry per character, including their title and actual judging/forging style. `rivalRecords` contains only named rivals this player has actually encountered, with their personal encounter, caught, and fooled counts. A judge response marks `forger.familiar` when the player has encountered that rival before.
+`botBoard`: aggregate inspection stats across all eggs belonging to each named rival personality. Return one entry per character, including their title and actual judging/forging style. `rivalRecords` contains only named rivals this player has actually encountered, with their personal encounter, caught, and fooled counts. A judge response marks `forger.familiar` when the player has encountered that rival before. The first eligible nest per generation can include a `Rival Spotlight` challenge. Its result is returned in `challengeResult`, and successful challenges increment `challengeWins`.
 
 ## Internal routes (called by Reddit, always POST)
 
