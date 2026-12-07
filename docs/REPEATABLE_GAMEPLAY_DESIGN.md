@@ -1,6 +1,6 @@
 # Repeatable Gameplay: Technical Design
 
-Status: proposed implementation design for Gameplay Phase G0. This document records the current constraints and the intended direction before server data changes are made.
+Status: G1 implementation is on `feat/clutch-player-journey`. Automated verification and Reddit playtesting are still pending.
 
 ## Why this change is needed
 
@@ -45,21 +45,21 @@ Keep existing total counters for compatibility and add cycle-specific state.
 
 New forgery IDs must be unique, for example `h-{gen}-{uid}-{sequence}`. Never overwrite an earlier forgery or its inspection stats. Existing fixed IDs are treated as legacy first eggs and added to the ownership index when encountered.
 
-The exact Redis helper names and API response shape should be settled in code review before G1. Avoid changing the meaning of the existing `judged` counter from total to cycle count.
+The implementation keeps `judged` as the generation-wide total and adds `cycle` and `cycleJudged` to `Progress`. The Redis helpers are in `src/server/core/keys.ts`; legacy progress is migrated lazily by `getBroodState` in `src/server/core/profile.ts`.
 
 ## Investigation pool and repeat protection
 
 - Continue excluding all of the player's own forgery IDs, not just one fixed ID.
 - Continue recording each inspected forgery in the generation-wide seen index.
 - Do not show the same forgery twice during the normal pool rotation.
-- The current pool contains a finite number of rival/bot and human eggs. G1 must not create a new dead end when the pool is exhausted. Preferred direction: replenish with fresh rival egg variants using existing named personalities and unique forgery IDs. If supply cannot be replenished, use an explicit rotation rule rather than returning a dead-end error.
+- When the unseen pool is exhausted, the server creates a batch of 12 fresh wild-cuckoo eggs with unique IDs. The player can continue even when human activity is low. These generated rivals do not inflate the named-character leaderboard.
 - Every new round must retain the existing server-side answer protection and one-answer-only guard.
 
 ## Forging and results
 
 - A player can lay one egg after each completed brood cycle.
 - Each egg keeps its own identity, owner, creation time, and inspection statistics.
-- Your Egg should feature the latest forgery while also showing aggregate player performance and a small, bounded history of previous eggs.
+- Your Egg features the latest forgery and returns up to six newest eggs with their individual inspection stats. The UI shows a bounded history of earlier eggs.
 - Rival inspection records remain associated with the specific egg they judged.
 - Bot/rival identity and personality statistics should aggregate across their eggs where appropriate.
 
@@ -88,6 +88,16 @@ Player-to-player rematches and head-to-head histories are later work. Do not imp
 - Your Egg remains accessible from navigation and updates as inspections arrive.
 - Hall and Evolution remain optional destinations.
 - Show a short instruction for the current action. Do not introduce a dashboard or a long tutorial.
+
+## G1 implementation notes
+
+- `GET /api/round` allows three investigations per brood and requires a forgery before the next brood starts.
+- `POST /api/forge` allows one forgery per brood, assigns a unique ID after the first legacy-compatible ID, records ownership, and advances the brood.
+- `gen:{gen}:u:{uid}:seen` remains generation-wide so old forgeries are not repeated in later broods.
+- The latest egg pointer remains `gen:{gen}:u:{uid}:forgeId`; `forgeIds` and `forgeCount` retain earlier eggs.
+- `getHallOfForgers` aggregates all eggs by author before applying the five-inspection threshold.
+- The client returns to The Nest after laying an egg and clears the previous reveal before the next brood.
+- Legacy players with the original three-nest/one-egg state are migrated into a fresh brood after their first egg.
 
 ## G1 acceptance criteria
 
