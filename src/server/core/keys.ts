@@ -77,3 +77,7 @@ export function roundAnsweredKey(roundId: string): string {
 export function userProfileKey(uid: string): string {
   return `user:${uid}:profile`;
 }
+
+export function cycleKey(date: string): string {
+  return `cycle:${date}`;
+}

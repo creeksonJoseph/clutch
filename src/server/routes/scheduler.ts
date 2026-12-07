@@ -4,12 +4,18 @@ import { getOrCreateSignature } from '../core/generation';
 import { seedBots } from '../core/bots';
 import { storeForgery } from '../core/forgeries';
 import { createPost } from '../core/post';
-import { latestGenKey } from '../core/keys';
+import { latestGenKey, cycleKey } from '../core/keys';
 
 export const scheduler = new Hono();
 
 scheduler.post('/daily-cycle', async (c) => {
   try {
+    const today = new Date().toISOString().slice(0, 10);
+    const wonRace = (await redis.incrBy(cycleKey(today), 1)) === 1;
+    if (!wonRace) {
+      return c.json({ status: 'ok', message: 'Daily cycle already ran today' }, 200);
+    }
+
     const latestRaw = await redis.get(latestGenKey());
     const currentGen = latestRaw ? parseInt(latestRaw, 10) : 0;
     const newGen = currentGen + 1;
