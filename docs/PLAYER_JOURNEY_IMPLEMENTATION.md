@@ -102,4 +102,4 @@ Implemented event: Rival Spotlight, rotating the featured rival by generation. F
 
 The earlier lint failures came from a synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
-The gameplay redesign above is approved product direction. G1 and G2 code have passed CI; a Reddit playtest is still outstanding. G1-G4 code has passed CI. G4 now gives each named rival multiple eggs, tracks player-specific encounters, prioritises fresh rematches, and shows actual rivalry records. G4 typecheck, lint, tests, and build passed. Reddit playtesting remains outstanding. G5-G8 remain future work. PR #19 remains a draft and has not been merged or deployed.
+The gameplay redesign above is approved product direction. G1-G7 have passed typecheck, lint, unit tests, and build. G8 rival portraits are implemented and awaiting CI. A Reddit playtest is still outstanding. PR #19 remains a draft and has not been merged or deployed.
