@@ -106,7 +106,7 @@ export const Game = () => {
 
   let content;
   if (activeDestination === 'hall') content = <HallOfForgers />;
-  else if (activeDestination === 'evolution') content = <EvolutionPage history={init.history} note={init.note} />;
+  else if (activeDestination === 'evolution') content = <EvolutionPage history={init.history} note={init.note} generation={init.gen} currentClutch={init.clutch} previousClutch={init.previousClutch} changes={init.evolutionChanges} />;
   else if (activeDestination === 'egg') {
     content = init.myEgg
       ? <ResultCard init={init} />
