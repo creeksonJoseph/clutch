@@ -111,7 +111,8 @@ html, body, #root {
 .game-dock-item { display: flex; min-width: 0; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); font: 600 10px var(--font-ui); cursor: pointer; transition: background 160ms ease, color 160ms ease, transform 160ms ease; }
 .game-dock-item.active { background: var(--ink); color: var(--paper); }
 .game-dock-item:active { transform: translateY(1px); }
-.game-dock-icon { font-size: 17px; line-height: 1.1; }
+.game-dock-icon { display: flex; align-items: center; justify-content: center; min-height: 20px; line-height: 1.1; }
+.game-dock-icon svg { display: block; width: 20px; height: 20px; }
 .brood-progress { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 2px 0 4px; color: var(--ink-soft); font-size: 11px; font-weight: 600; }
 .brood-progress-steps { display: flex; align-items: center; gap: 7px; }
 .brood-step { display: block; width: 7px; height: 7px; border: 1px solid var(--straw-dark); border-radius: 50%; background: transparent; }
