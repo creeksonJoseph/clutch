@@ -159,9 +159,11 @@ Your Egg is a persistent destination, not an end screen. After forging, return t
 
 ### Evolution page
 
-- Keep the page focused on the species signature and how it changes between generations.
-- Show the current generation's host egg traits and a short explanation of the most meaningful adaptation.
-- Do not duplicate the Hall or personal rivalry board here.
+- Keep the page focused on how the species is changing, not a second leaderboard.
+- Show the genuine clutch from the current generation beside the genuine clutch from the previous generation. Generation 0 has no previous clutch.
+- Show the strongest actual trait changes, such as speckle count becoming more consistent or variation increasing in ring strength.
+- Keep the generation catch-rate history and the signature's plain-language evolution note.
+- The page should make it visually obvious that the eggs players forge and inspect today influence the host eggs they see in later generations.
 
 ### Loading, empty, and error states
 
