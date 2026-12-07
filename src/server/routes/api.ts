@@ -12,7 +12,7 @@ import type {
   Tier,
 } from '../../shared/types';
 import { getOrCreateSignature } from '../core/generation';
-import { getBotRivals, getHallOfForgers, pickForgery, storeForgery } from '../core/forgeries';
+import { getBotRivals, getHallOfForgers, getPlayerRivalRecords, pickForgery, storeForgery } from '../core/forgeries';
 import { seedBots, replenishBotPool } from '../core/bots';
 import { getBotInspectionLog, processDueBotInspections } from '../core/botInspector';
 import { recordJudgment } from '../core/rounds';
@@ -32,6 +32,8 @@ import {
   genUserForgeCountKey,
   genUserForgeIdsKey,
   genUserCycleForgeFlagKey,
+  genUserRivalsKey,
+  genUserRivalStatsKey,
   genUserCaughtKey,
 } from '../core/keys';
 
@@ -398,6 +400,10 @@ api.post('/judge', async (c) => {
     const previousJudgeTier = profileTier(await redis.hGetAll(userProfileKey(userId)));
     const authorId = typeof forgeRecord.authorId === 'string' ? forgeRecord.authorId : null;
     const isHumanAuthor = !!authorId && !forgeRecord.isBot;
+    const knownRivals = forgeRecord.isBot && authorId && BOT_PERSONALITY_BY_ID[authorId]
+      ? await redis.hGetAll(genUserRivalsKey(gen, userId))
+      : {};
+    const familiarRival = !!(authorId && knownRivals[authorId]);
     const previousAuthorTier = isHumanAuthor
       ? profileTier(await redis.hGetAll(userProfileKey(authorId)))
       : null;
@@ -408,6 +414,10 @@ api.post('/judge', async (c) => {
     );
 
     if (forgeRecord.isBot && authorId && BOT_PERSONALITY_BY_ID[authorId]) {
+      const rivalStatsKey = genUserRivalStatsKey(gen, userId, authorId);
+      await redis.hIncrBy(rivalStatsKey, 'encounters', 1);
+      await redis.hIncrBy(rivalStatsKey, caught ? 'caught' : 'fooled', 1);
+      await redis.hSet(genUserRivalsKey(gen, userId), { [authorId]: String(Date.now()) });
       await redis.hIncrBy(botStatsKey(authorId), 'shown', 1);
       if (!caught) {
         await redis.hIncrBy(botStatsKey(authorId), 'fooled', 1);
@@ -446,7 +456,7 @@ api.post('/judge', async (c) => {
       correctIndex: round.correctIndex,
       caught,
       tell,
-      forger: { name: forgeRecord.authorName, isBot: forgeRecord.isBot },
+      forger: { name: forgeRecord.authorName, isBot: forgeRecord.isBot, familiar: familiarRival },
       forgeryStats,
       progress,
     };
@@ -630,10 +640,11 @@ api.get('/results', async (c) => {
       };
     }
 
-    const [board, botBoard, botInspections] = await Promise.all([
+    const [board, botBoard, botInspections, rivalRecords] = await Promise.all([
       getHallOfForgers(gen),
       getBotRivals(gen),
       forgeIdRaw ? getBotInspectionLog(forgeIdRaw) : Promise.resolve([]),
+      getPlayerRivalRecords(gen, userId),
     ]);
     const response: ResultsResponse = {
       myEgg,
@@ -645,6 +656,7 @@ api.get('/results', async (c) => {
       board,
       botInspections,
       botBoard,
+      rivalRecords,
     };
 
     return c.json<ResultsResponse>(response, 200);
