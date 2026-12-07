@@ -76,6 +76,7 @@ Players can lay one egg per brood. The first egg retains the legacy `h-{gen}-{ui
 | `gen:{gen}:u:{uid}:forgeCount` | number | number of new eggs laid through the repeatable flow |
 | `gen:{gen}:u:{uid}:forgeIds` | hash | all owned egg IDs and their sequence order |
 | `gen:{gen}:u:{uid}:forgeId` | string | latest egg ID, retained as the compatibility pointer |
+| `gen:{gen}:u:{uid}:spotlight` | string | once-per-generation key set when the player receives the Rival Spotlight challenge |
 | `gen:{gen}:u:{uid}:open` | string | roundId of the currently open round (so refresh does not skip a nest) |
 
 ### Rounds
@@ -105,6 +106,8 @@ Lifetime detection rate = `caught / judged`. Lifetime fool rate = `mineFooled / 
 - `getBotRivals` aggregates inspection stats across all eggs belonging to a personality, so each rival appears once on the separate rival board.
 - `gen:{gen}:u:{uid}:rivals` is a hash of rival personality ID to last encounter timestamp.
 - `gen:{gen}:u:{uid}:rival:{rivalId}:stats` stores that player's `encounters`, `caught`, and `fooled` counts against the rival.
+- `user:{uid}:profile.challengeWins` stores the player's lifetime successful Rival Spotlight challenges.
+- The first eligible nest of a generation is a Rival Spotlight challenge, selecting an unseen egg from `BOT_PERSONALITIES[gen % personalityCount]`. The round stores the challenge identity so refreshes preserve it. The client sees the rival name, never the forge ID or correct index.
 - The first nest of a new brood prefers an unseen egg from a rival the player has previously encountered. The reveal marks a familiar rival based on the player's actual encounter record.
 - Wild-cuckoo eggs added by pool replenishment are not falsely assigned a named personality or included in the six-character board.
 
