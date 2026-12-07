@@ -101,3 +101,23 @@ export function forgeBotLogKey(forgeId: string): string {
 export function genBotsKey(gen: number): string {
   return `gen:${gen}:bots`;
 }
+
+export function genUserCycleKey(gen: number, uid: string): string {
+  return `gen:${gen}:u:${uid}:cycle`;
+}
+
+export function genUserCycleJudgedKey(gen: number, uid: string): string {
+  return `gen:${gen}:u:${uid}:cycleJudged`;
+}
+
+export function genUserCycleForgeFlagKey(gen: number, uid: string, cycle: number): string {
+  return `gen:${gen}:u:${uid}:cycle:${cycle}:forgeflag`;
+}
+
+export function genUserForgeCountKey(gen: number, uid: string): string {
+  return `gen:${gen}:u:${uid}:forgeCount`;
+}
+
+export function genUserForgeIdsKey(gen: number, uid: string): string {
+  return `gen:${gen}:u:${uid}:forgeIds`;
+}
