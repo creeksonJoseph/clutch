@@ -123,7 +123,7 @@ export function ResultCard({ init }: ResultCardProps) {
       <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="mastery-heading">
         <div>
           <h3 id="mastery-heading" className="text-lg font-display font-semibold text-ink">Mastery</h3>
-          <p className="text-xs text-ink-soft">Earn titles by catching real fakes and fooling real inspectors.</p>
+          <p className="text-xs text-ink-soft">Earn titles by catching fakes and fooling rival inspectors.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <MasteryCard label="Detective" progress={detectiveMastery} metric="investigations" successLabel="caught" />
