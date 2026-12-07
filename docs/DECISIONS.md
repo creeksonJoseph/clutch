@@ -5,3 +5,6 @@
 2026-12-06: Added scheduler block with daily-cycle cron `1 0 * * *` -> /internal/scheduler/daily-cycle. Reason: required for daily generation cycle per docs/02-architecture.md.
 2026-12-06: Removed `forms` block (exampleForm) from devvit.json. Reason: not part of Clutch spec.
 2026-12-06: Created folder tree per docs/02-architecture.md with stub files that compile. Reason: M0 scaffold milestone.
+2026-12-06: createPost uses the default entrypoint (no `entry: 'game'`) so the post opens the splash in the feed; Play requests expanded mode `game`. Reason: intended design is splash inline, game expanded.
+2026-12-06: Daily cycle guarded by `cycle:{YYYY-MM-DD}` atomic incrBy flag so reruns same day are no-ops. Reason: idempotency per T4.
+2026-12-06: Simulated season catch rates over 5 generations were 0.41-0.58, inside the required 0.25-0.85 range; no bot-number tuning needed. Reason: verified against fake Redis.

@@ -32,11 +32,24 @@ menu.post('/post-create', async (c) => {
 menu.post('/fast-forward', async (c) => {
   try {
     const { simulateSeason } = await import('../core/simulate');
-    await simulateSeason(5);
+    const ran = await simulateSeason(5);
+    if (!ran) {
+      return c.json<UiResponse>(
+        {
+          showToast: 'A season already exists',
+        },
+        200
+      );
+    }
+
+    const latestRaw = await redis.get(latestGenKey());
+    const gen = latestRaw ? parseInt(latestRaw, 10) : 0;
+    const post = await createPost(gen);
 
     return c.json<UiResponse>(
       {
         showToast: 'Simulated season complete',
+        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
       },
       200
     );

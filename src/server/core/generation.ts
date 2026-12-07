@@ -28,7 +28,7 @@ export async function getOrCreateSignature(gen: number): Promise<Signature> {
   return closeGeneration(gen - 1);
 }
 
-export async function closeGeneration(prev: number): Promise<Signature> {
+export async function closeGeneration(prev: number, simulated = false): Promise<Signature> {
   const wonRace = (await redis.incrBy(genCloseFlagKey(prev), 1)) === 1;
   if (!wonRace) {
     for (let i = 0; i < 5; i++) {
@@ -76,6 +76,7 @@ export async function closeGeneration(prev: number): Promise<Signature> {
     JSON.stringify({
       gen: prev,
       ...result.summary,
+      simulated,
     })
   );
   await redis.set(genClosedKey(prev), '1');

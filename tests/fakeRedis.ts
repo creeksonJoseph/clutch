@@ -45,7 +45,7 @@ export function createFakeRedis(): RedisMock {
       hash.set(field, String(next));
       return next;
     },
-    zAdd: async (key: string, members: { member: string; score: number }[]): Promise<void> => {
+    zAdd: async (key: string, ...members: { member: string; score: number }[]): Promise<void> => {
       let zset = zsets.get(key);
       if (!zset) {
         zset = new Map();
@@ -66,11 +66,18 @@ export function createFakeRedis(): RedisMock {
       zset.set(member, next);
       return next;
     },
-    zRange: async (key: string, start: number, stop: number): Promise<string[]> => {
+    zRange: async (
+      key: string,
+      start: number,
+      stop: number,
+      _options?: { by?: string; reverse?: boolean }
+    ): Promise<{ member: string; score: number }[]> => {
       const zset = zsets.get(key);
       if (!zset) return [];
       const entries = Array.from(zset.entries()).sort((a, b) => a[1] - b[1]);
-      return entries.slice(start, stop + 1).map(([member]) => member);
+      return entries
+        .slice(start, stop + 1)
+        .map(([member, score]) => ({ member, score }));
     },
     zCard: async (key: string): Promise<number> => {
       return zsets.get(key)?.size ?? 0;
@@ -92,9 +99,9 @@ export type RedisMock = {
   hGet: (key: string, field: string) => Promise<string | null>;
   hGetAll: (key: string) => Promise<Record<string, string>>;
   hIncrBy: (key: string, field: string, value: number) => Promise<number>;
-  zAdd: (key: string, members: { member: string; score: number }[]) => Promise<void>;
+  zAdd: (key: string, ...members: { member: string; score: number }[]) => Promise<void>;
   zIncrBy: (key: string, member: string, score: number) => Promise<number>;
-  zRange: (key: string, start: number, stop: number) => Promise<string[]>;
+  zRange: (key: string, start: number, stop: number, options?: { by?: string; reverse?: boolean }) => Promise<{ member: string; score: number }[]>;
   zCard: (key: string) => Promise<number>;
   zScore: (key: string, member: string) => Promise<number | null>;
   expire: (key: string, seconds: number) => Promise<void>;
