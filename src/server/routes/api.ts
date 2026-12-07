@@ -12,7 +12,7 @@ import type {
   Tier,
 } from '../../shared/types';
 import { getOrCreateSignature } from '../core/generation';
-import { getBotRivals, getHallOfForgers, getPlayerRivalRecords, pickForgery, storeForgery } from '../core/forgeries';
+import { getBotRivals, getHallOfForgers, getPlayerRivalRecords, pickForgery, pickSpotlightForgery, storeForgery } from '../core/forgeries';
 import { seedBots, replenishBotPool } from '../core/bots';
 import { getBotInspectionLog, processDueBotInspections } from '../core/botInspector';
 import { recordJudgment } from '../core/rounds';
@@ -22,7 +22,7 @@ import { hostClutch, hostEgg, type Signature } from '../../shared/signature';
 import { mulberry32, hashString } from '../../shared/rng';
 import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
 import { tellText, computeTier } from '../../shared/copy';
-import { BOT_PERSONALITY_BY_ID } from '../../shared/bots';
+import { BOT_PERSONALITIES, BOT_PERSONALITY_BY_ID } from '../../shared/bots';
 import {
   botStatsKey,
   userProfileKey,
@@ -34,6 +34,7 @@ import {
   genUserCycleForgeFlagKey,
   genUserRivalsKey,
   genUserRivalStatsKey,
+  genUserSpotlightKey,
   genUserCaughtKey,
 } from '../core/keys';
 
@@ -73,7 +74,7 @@ async function readOpenRound(
   const roundRaw = await redis.get(`round:${openRaw}`);
   if (!roundRaw) return null;
 
-  const round = JSON.parse(roundRaw) as { forgeId: string; correctIndex: number; n: number };
+  const round = JSON.parse(roundRaw) as { forgeId: string; correctIndex: number; n: number; challenge?: RoundResponse['challenge'] };
   const answeredRaw = await redis.get(`round:${openRaw}:answered`);
   if (answeredRaw && parseInt(answeredRaw, 10) === 1) return null;
 
@@ -89,6 +90,7 @@ async function readOpenRound(
     roundId: openRaw,
     nest: round.n,
     eggs,
+    challenge: round.challenge,
   };
 }
 
@@ -303,7 +305,30 @@ api.get('/round', async (c) => {
       await ensureBotsSeeded(gen);
 
       const nestNo = brood.cycleJudged + 1;
-      let forgeRecord = await pickForgery(gen, userId, nestNo);
+      const currentGenRaw = await redis.get('latest:gen');
+      const currentGen = currentGenRaw ? parseInt(currentGenRaw, 10) : gen;
+      const archive = gen < currentGen;
+      const spotlightKey = genUserSpotlightKey(gen, userId);
+      const spotlightAlreadyPlayed = !!(await redis.get(spotlightKey));
+      let challenge: RoundResponse['challenge'];
+      let forgeRecord = null as Awaited<ReturnType<typeof pickForgery>>;
+
+      if (!archive && nestNo === 1 && !spotlightAlreadyPlayed) {
+        const spotlightRival = BOT_PERSONALITIES[gen % BOT_PERSONALITIES.length]!;
+        const spotlightEgg = await pickSpotlightForgery(gen, userId, spotlightRival.id);
+        if (spotlightEgg) {
+          forgeRecord = spotlightEgg;
+          challenge = {
+            id: 'rival-spotlight',
+            rivalId: spotlightRival.id,
+            rivalName: spotlightRival.name,
+            title: 'Rival Spotlight',
+            prompt: `${spotlightRival.name}'s egg is in this nest. Find it.`,
+          };
+        }
+      }
+
+      if (!forgeRecord) forgeRecord = await pickForgery(gen, userId, nestNo);
       if (!forgeRecord) {
         await replenishBotPool(gen, sig, storeForgery);
         forgeRecord = await pickForgery(gen, userId, nestNo);
@@ -320,8 +345,9 @@ api.get('/round', async (c) => {
       eggs.splice(correctIndex, 0, forgeRecord.egg as Egg);
 
       await redis.set(`round:${roundId}`, JSON.stringify({
-        gen, uid: userId, forgeId: forgeRecord.id, correctIndex, n: nestNo,
+        gen, uid: userId, forgeId: forgeRecord.id, correctIndex, n: nestNo, challenge,
       }));
+      if (challenge) await redis.set(spotlightKey, '1');
       await redis.expire(`round:${roundId}`, 3 * 24 * 60 * 60);
       await redis.set(`gen:${gen}:u:${userId}:open`, roundId);
 
@@ -329,6 +355,7 @@ api.get('/round', async (c) => {
         roundId,
         nest: nestNo,
         eggs,
+        challenge,
       }, 200);
     } finally {
       if (wonLock) {
@@ -452,10 +479,20 @@ api.post('/judge', async (c) => {
       tell = { trait: bestTrait, text: tellText(bestTrait, bestDirection) };
     }
 
+    const challengeSuccess = !!round.challenge
+      && caught
+      && forgeRecord.authorId === round.challenge.rivalId;
+    if (challengeSuccess) {
+      await redis.hIncrBy(userProfileKey(userId), 'challengeWins', 1);
+    }
+
     const response: JudgeResponse = {
       correctIndex: round.correctIndex,
       caught,
       tell,
+      challengeResult: round.challenge
+        ? { success: challengeSuccess, rivalName: round.challenge.rivalName }
+        : undefined,
       forger: { name: forgeRecord.authorName, isBot: forgeRecord.isBot, familiar: familiarRival },
       forgeryStats,
       progress,
@@ -649,6 +686,7 @@ api.get('/results', async (c) => {
     const response: ResultsResponse = {
       myEgg,
       myEggs,
+      challengeWins: parseInt(profile.challengeWins ?? '0', 10),
       progress: { judged, caught, forged, nextNest: brood.cycleJudged >= 3 ? null : brood.cycleJudged + 1, cycle: brood.cycle, cycleJudged: brood.cycleJudged },
       streak,
       tier,
