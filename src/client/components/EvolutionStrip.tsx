@@ -24,8 +24,9 @@ export function EvolutionStrip({ history, note }: EvolutionStripProps) {
   });
 
   return (
-    <div className="flex flex-col gap-2 border border-straw p-3 rounded bg-paper-2">
-      <div className="text-[10px] text-straw-dark text-center">Catch rate over last {items.length} generations</div>
+    <section className="flex flex-col gap-2 border border-straw p-3 rounded bg-paper-2" aria-label="Species evolution">
+      <h2 className="text-base font-display font-semibold text-ink text-center">The species is adapting.</h2>
+      <div className="text-[10px] text-straw-dark text-center">How often fakes were caught</div>
       <svg width={width} height={height} className="block">
         <path d={lineD} fill="none" stroke="var(--rust)" strokeWidth={2} />
         {items.map((it, i) => {
@@ -45,11 +46,11 @@ export function EvolutionStrip({ history, note }: EvolutionStripProps) {
       <div className="flex gap-1 justify-center text-[10px] text-ink-soft">
         {items.map((it) => (
           <span key={it.gen}>
-            {it.simulated ? 'bot season ' : ''}G{it.gen}
+            G{it.gen}
           </span>
         ))}
       </div>
       <div className="text-[12px] text-ink-soft text-center">{note}</div>
-    </div>
+    </section>
   );
 }
