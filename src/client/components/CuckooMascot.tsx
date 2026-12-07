@@ -27,7 +27,11 @@ export function CuckooMascot({ mood = 'worried' }: CuckooMascotProps) {
         </svg>
       </div>
       <div className="cuckoo-speech" role="status">
-        {mood === 'happy' ? 'You found it! Thank you!' : 'Help me find the fake in my nest...'}
+        {mood === 'happy'
+          ? 'You found it! Thank you!'
+          : mood === 'thinking'
+            ? 'Almost. Let’s take another look.'
+            : 'Help me find the fake in my nest...'}
       </div>
     </div>
   );
