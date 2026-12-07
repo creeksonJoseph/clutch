@@ -26,17 +26,17 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 - [x] IA Phase 2: Separate personal egg performance from daily investigation progress and clarify the limited rival-verdict feed.
 - [x] IA Phase 3: Make the Hall a dedicated community destination with its own human rankings and a separate rivals section.
 - [x] IA Phase 4: Keep Evolution focused on generation changes, not rival rankings.
-- [ ] IA Phase 5: Final responsive review, documentation, and CI verification.
+- [x] IA Phase 5: Responsive review and final CI verification.
 
 ## CI log
 | Checkpoint | Commit | GitHub Actions |
 |---|---|---|
 | Previous final player journey | `a1c387b` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47857413277) |
-| IA Phase 1 | `a8ed692` | [Failed lint](https://github.com/creeksonJoseph/clutch/actions/runs/47861936717) |
-| IA Phase 2 | `eafb052` | [Failed lint](https://github.com/creeksonJoseph/clutch/actions/runs/47862168135) |
-| IA Phase 3/4 | `68956bf` | [Failed lint](https://github.com/creeksonJoseph/clutch/actions/runs/47862345172) |
-| IA Phase 1a correction | `948ade1` | [In progress](https://github.com/creeksonJoseph/clutch/actions/runs/47862626007) |
+| IA Phase 1 | `a8ed692` | [Lint failed](https://github.com/creeksonJoseph/clutch/actions/runs/47861936717) |
+| IA Phase 2 | `eafb052` | [Lint failed](https://github.com/creeksonJoseph/clutch/actions/runs/47862168135) |
+| IA Phase 3/4 | `68956bf` | [Lint failed](https://github.com/creeksonJoseph/clutch/actions/runs/47862345172) |
+| Corrected navigation and full IA implementation | `948ade1` / `95f7c5a` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47862852332) |
 
-The lint failure was the same synchronous state update inside a React effect in `game.tsx`; the correction derives the initial destination from completion state and keeps user navigation explicit.
+The earlier lint failures all came from the same synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
 The implementation remains in draft PR #19. It has not been merged or deployed.
