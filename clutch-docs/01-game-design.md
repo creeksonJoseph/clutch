@@ -141,6 +141,7 @@ The current branch provides:
 - rival-pool replenishment when unseen eggs run out,
 - a one-use close-look clue before each verdict,
 - six named rivals with four eggs each, player-specific encounter histories, fresh rematches, and rivalry records,
+- lifetime Detective and Forger mastery tracks with skill-based titles and next milestones,
 - an egg forge using genuine host eggs as reference,
 - named rival forgeries and automated rival inspections,
 - personal egg results, a human Hall aggregated by player, a separate rival board, and an evolution view,
