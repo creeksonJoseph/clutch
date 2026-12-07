@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { redis } from '@devvit/web/server';
 import { getOrCreateSignature } from '../core/generation';
 import { seedBots } from '../core/bots';
+import { processDueBotInspections } from '../core/botInspector';
 import { storeForgery } from '../core/forgeries';
 import { createPost } from '../core/post';
 import { latestGenKey, cycleKey } from '../core/keys';
@@ -28,5 +29,20 @@ scheduler.post('/daily-cycle', async (c) => {
   } catch (err) {
     console.error(`Daily cycle error:`, err);
     return c.json({ status: 'error', message: 'Daily cycle failed' }, 500);
+  }
+});
+
+scheduler.post('/bot-inspect', async (c) => {
+  try {
+    const latestRaw = await redis.get(latestGenKey());
+    const currentGen = latestRaw ? parseInt(latestRaw, 10) : 0;
+    let processed = await processDueBotInspections(currentGen);
+    if (currentGen > 0) {
+      processed += await processDueBotInspections(currentGen - 1);
+    }
+    return c.json({ status: 'ok', processed }, 200);
+  } catch (err) {
+    console.error('Bot inspect scheduler error:', err);
+    return c.json({ status: 'error', message: 'Bot inspection failed' }, 500);
   }
 });

@@ -14,6 +14,7 @@ import type {
 import { getOrCreateSignature } from '../core/generation';
 import { getHallOfForgers, pickForgery, storeForgery } from '../core/forgeries';
 import { seedBots } from '../core/bots';
+import { processDueBotInspections } from '../core/botInspector';
 import { recordJudgment } from '../core/rounds';
 import { completeDay } from '../core/profile';
 import { validateEgg, type Egg } from '../../shared/genome';
@@ -538,6 +539,7 @@ api.get('/results', async (c) => {
 
   try {
     const gen = await resolvePostGen(postId);
+    await processDueBotInspections(gen);
 
     const forgeIdRaw = await redis.get(`gen:${gen}:u:${userId}:forgeId`);
     let myEgg: { egg: unknown; shown: number; fooled: number } | null = null;

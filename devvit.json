@@ -43,6 +43,10 @@
       "daily-cycle": {
         "endpoint": "/internal/scheduler/daily-cycle",
         "cron": "1 0 * * *"
+      },
+      "bot-inspect": {
+        "endpoint": "/internal/scheduler/bot-inspect",
+        "cron": "*/5 * * * *"
       }
     }
   },
