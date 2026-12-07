@@ -149,7 +149,7 @@ api.get('/init', async (c) => {
 
     const loggedIn = !!userId;
     let progress: Progress = { judged: 0, caught: 0, forged: false, nextNest: 1, cycle: 0, cycleJudged: 0 };
-    let myEgg: { egg: unknown; shown: number; fooled: number } | null = null;
+    let myEgg: InitResponse['myEgg'] = null;
     let streak = 0;
     let tier: Tier = 'Hatchling';
 
