@@ -115,9 +115,9 @@ export const Splash = () => {
             ? "Your egg is out in the wild. There's another nest to investigate."
             : "Find the egg that doesn't belong."}
       </p>
-      <div className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">
+      <p className="text-[10px] tracking-widest uppercase text-straw-dark">
         Generation {init.gen}
-      </div>
+      </p>
       <button
         disabled={!init.loggedIn}
         className="flex items-center justify-center bg-ink text-paper h-12 rounded-radius cursor-pointer disabled:opacity-40 px-4 transition-colors"
