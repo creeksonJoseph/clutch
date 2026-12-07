@@ -1,6 +1,6 @@
 # 07 - UI spec
 
-Visual identity: a **field naturalist's notebook**. Warm paper, ink, straw nests, and eggs that look hand-painted. No gradients on backgrounds, no glassy cards, no purple, no emoji, no stock icon packs. Everything is drawn with SVG shapes or text.
+Visual identity: a **field naturalist's notebook brought to life**. Warm paper, ink, straw nests, and eggs that look hand-painted. Avoid glossy gradients, glassy cards, purple, emoji, and stock icon packs. Subtle natural shading is allowed inside illustrated scenes. Game navigation uses small custom SVG icons; the world is drawn from SVG shapes and CSS.
 
 ## 7.1 Design tokens (`src/client/styles/tokens.css`)
 
@@ -40,11 +40,11 @@ Import these in both `splash.tsx` and `game.tsx`.
 
 ## 7.2 Layout rules
 
-- Root: `height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; max-width: 520px; margin: 0 auto; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));` No scrolling in any game screen at 360x640, 412x915, 1024x768.
+- Root: `height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-width: 520px; margin: 0 auto; padding: 10px 14px calc(8px + env(safe-area-inset-bottom));`. The main play area scrolls independently when necessary; the game dock stays visible.
 - Egg sizes are never hard-coded. Use `clamp(56px, 18vw, 96px)` for nest eggs, bounded further by height: `min(that, 11dvh)`.
 - Tap targets at least 44x44 px.
 - Header (row 1): left `Clutch` wordmark (display font, 20px), right a small pill: `Gen 14` (and `Archive` pill in `--straw-dark` outline when `archive`).
-- Footer (row 3): the primary action button, or empty.
+- Footer (row 3): a compact four-item game dock with custom SVG icons for Nest, Your Egg, Hall, and Evolution. The active destination uses an ink background. Keep labels visible and understandable.
 
 ## 7.3 Screens
 
@@ -54,16 +54,23 @@ Must make sense in two seconds. Height is set by the template's inline post; des
 
 - Row of the 4 host eggs (`Clutch.tsx`, small, slight random tilt from seed, a gentle idle wobble every 4 seconds).
 - Title: `Clutch` (display, 28px). Sub line: `A cuckoo hid a fake in the nest.` Pill: `Generation 14`.
-- One button: `Play` (or `See your egg` when the player already finished, or `Log in to play` disabled when logged out).
+- One button: `Play`, `Continue playing`, or `Forge your egg` depending on the current brood. Completing a brood never locks the player out.
 - Button calls `requestExpandedMode(event.nativeEvent, 'game')` (verify import and signature in the template).
 
 ### Judge screen
 
-Top area: instruction line (display, 20px): `One of these is a cuckoo's fake. Tap it.` Small label under: `Nest 1 of 3`.
-Center: `Nest.tsx`, an SVG straw bowl with the 5 eggs placed at these percent positions inside a square stage (x, y of egg center): `(22, 38) (50, 30) (78, 38) (36, 68) (64, 68)`. Each egg gets a fixed tilt of -6 to 6 degrees from its index. Nest bowl: an ellipse filled `--nest` plus 40 short straw strokes (`--straw`, 3px, round caps) generated with `mulberry32(hashString(roundId))`.
-Bottom: nothing until reveal, then the primary button `Next nest` (or `Build your forgery` after nest 3).
+Top area: the small cuckoo guide, one instruction line `Find the egg that doesn't belong.`, and a three-step brood progress indicator. Show the current brood and nest number.
 
-Flow: tap egg, then immediately lock input and play the reveal. No confirm button. A second tap does nothing.
+Center: `Nest.tsx`, an illustrated nest scene with five eggs placed at `(22, 38) (50, 30) (78, 38) (36, 68) (64, 68)`. Each egg gets a fixed tilt from its index. The nest bowl is an SVG ellipse with straw strokes; the scene uses restrained natural shading and foliage details.
+
+Flow:
+1. Tap an egg to select it. The selection gets a clear outline.
+2. The player may use one close look per nest. `inspectEggAgainstClutch` compares the selected egg's strongest trait deviation with the genuine host clutch and returns a non-conclusive clue. It must not reveal the answer.
+3. The player can accuse the selected egg with `Accuse this egg`. If they skip the close look, they can accuse immediately.
+4. After a close look, the selection is locked for that nest. The player cannot inspect multiple eggs for free.
+5. The server judges the accusation and the existing reveal animation plays.
+
+The one-line clue appears in a small field-note panel. The player still owns the decision; a close look is useful evidence, not an answer key.
 
 ### Reveal animation (nest)
 
@@ -116,14 +123,16 @@ Initial egg: values from the trait table's `startMean` for color and speckles, `
 
 `Lay egg` posts to `/api/forge`. While waiting show the button as `Laying...` and disabled.
 
-### Result card (the one and only end screen)
+### Your Egg page
 
 Order, top to bottom:
-1. Your egg (large, hand-set at a slight tilt), with a thin straw nest ring under it.
-2. Big line (display, 24px): `Fooled 5 of 8 hosts so far` or, when fewer than 3 inspections, `Waiting for hosts to inspect your egg`.
-3. Row of 3 small stat blocks: `Caught 2 of 3`, `Streak 4`, and the title (`Cuckoo Finch`).
-4. Evolution strip (`EvolutionStrip.tsx`): a mini line chart of the catch rate across the last 8 generations (SVG, 280x70). Filled dots for real generations, hollow dots for simulated ones. Under it the generation note, 14px.
-5. Footnote, 12px: `Some forgeries are made by wild cuckoos (computer players), so there is always a nest to inspect.`
+1. The latest egg, large and slightly tilted, with its own inspection stats.
+2. Fool rate and inspection count, with a waiting state before the first inspection.
+3. A bounded history of the player's five most recent earlier eggs, each with its own fooled and inspected counts.
+4. Generation-wide investigation total, current brood progress, daily streak, and title.
+5. Recent rival verdicts for the latest egg, based on actual inspections.
+
+Hall and Evolution are separate destinations in the game dock. Do not embed a leaderboard or an unbounded inspector feed in Your Egg.
 6. Two buttons: primary `Discuss your tells` (opens the post comments with `navigateTo(postUrl)`, verify the import from `@devvit/web/client`), secondary `Join r/{subreddit}` (calls `POST /api/subscribe`; shown once, hidden after a success or after 1 dismissal; store `subPrompted` in the profile hash).
 7. Poll `/api/results` every 20 seconds while visible and animate number changes with a 300 ms count-up.
 
