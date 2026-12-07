@@ -13,10 +13,10 @@ import type {
 } from '../../shared/types';
 import { getOrCreateSignature } from '../core/generation';
 import { getBotRivals, getHallOfForgers, pickForgery, storeForgery } from '../core/forgeries';
-import { seedBots } from '../core/bots';
+import { seedBots, replenishBotPool } from '../core/bots';
 import { getBotInspectionLog, processDueBotInspections } from '../core/botInspector';
 import { recordJudgment } from '../core/rounds';
-import { completeDay } from '../core/profile';
+import { completeDay, getBroodState, advanceBrood } from '../core/profile';
 import { validateEgg, type Egg } from '../../shared/genome';
 import { hostClutch, hostEgg, type Signature } from '../../shared/signature';
 import { mulberry32, hashString } from '../../shared/rng';
@@ -28,7 +28,10 @@ import {
   userProfileKey,
   forgeKey,
   genSeededKey,
-  genUserForgeFlagKey,
+  genUserForgeIdKey,
+  genUserForgeCountKey,
+  genUserForgeIdsKey,
+  genUserCycleForgeFlagKey,
   genUserCaughtKey,
 } from '../core/keys';
 
@@ -145,7 +148,7 @@ api.get('/init', async (c) => {
     const clutch = hostClutch(sig);
 
     const loggedIn = !!userId;
-    let progress: Progress = { judged: 0, caught: 0, forged: false, nextNest: 1 };
+    let progress: Progress = { judged: 0, caught: 0, forged: false, nextNest: 1, cycle: 0, cycleJudged: 0 };
     let myEgg: { egg: unknown; shown: number; fooled: number } | null = null;
     let streak = 0;
     let tier: Tier = 'Hatchling';
@@ -157,7 +160,15 @@ api.get('/init', async (c) => {
       const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
       const caught = caughtRaw ? parseInt(caughtRaw, 10) : 0;
       const forged = !!forgeIdRaw;
-      progress = { judged, caught, forged, nextNest: judged >= 3 ? null : judged + 1 };
+      const brood = await getBroodState(gen, userId);
+      progress = {
+        judged,
+        caught,
+        forged,
+        nextNest: brood.cycleJudged >= 3 ? null : brood.cycleJudged + 1,
+        cycle: brood.cycle,
+        cycleJudged: brood.cycleJudged,
+      };
 
       const profile = await redis.hGetAll(userProfileKey(userId));
       streak = parseInt(profile.streak ?? '0', 10);
@@ -171,9 +182,13 @@ api.get('/init', async (c) => {
           const shown = parseInt(stats.shown ?? '0', 10);
           const caughtCount = parseInt(stats.caught ?? '0', 10);
           myEgg = {
+            id: forgeIdRaw,
             egg: parsed.egg,
             shown,
             fooled: Math.max(0, shown - caughtCount),
+            createdAt: typeof (parsed as { createdAt?: unknown }).createdAt === 'number'
+              ? (parsed as { createdAt: number }).createdAt
+              : undefined,
           };
         }
       }
@@ -246,17 +261,15 @@ api.get('/round', async (c) => {
   try {
     const gen = await resolvePostGen(postId);
 
-    const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
-    const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
-
-    if (judged >= 3) {
-      return c.json<ErrorBody>(errResp('All three nests are done'), 409);
-    }
-
+    const brood = await getBroodState(gen, userId);
     const sig = await getOrCreateSignature(gen);
     const existingRound = await readOpenRound(gen, userId, sig);
     if (existingRound) {
       return c.json<RoundResponse>(existingRound, 200);
+    }
+
+    if (brood.cycleJudged >= 3) {
+      return c.json<ErrorBody>(errResp('Lay your egg to start the next brood'), 409);
     }
 
     const lockKey = `gen:${gen}:u:${userId}:roundlock`;
@@ -269,10 +282,9 @@ api.get('/round', async (c) => {
           return c.json<RoundResponse>(racedRound, 200);
         }
       }
-      const postWaitJudgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
-      const postWaitJudged = postWaitJudgedRaw ? parseInt(postWaitJudgedRaw, 10) : 0;
-      if (postWaitJudged >= 3) {
-        return c.json<ErrorBody>(errResp('All three nests are done'), 409);
+      const postWaitBrood = await getBroodState(gen, userId);
+      if (postWaitBrood.cycleJudged >= 3) {
+        return c.json<ErrorBody>(errResp('Lay your egg to start the next brood'), 409);
       }
     }
 
@@ -288,10 +300,14 @@ api.get('/round', async (c) => {
 
       await ensureBotsSeeded(gen);
 
-      const nestNo = judged + 1;
-      const forgeRecord = await pickForgery(gen, userId, nestNo);
+      const nestNo = brood.cycleJudged + 1;
+      let forgeRecord = await pickForgery(gen, userId, nestNo);
       if (!forgeRecord) {
-        return c.json<ErrorBody>(errResp('No more nests to inspect'), 409);
+        await replenishBotPool(gen, sig, storeForgery);
+        forgeRecord = await pickForgery(gen, userId, nestNo);
+      }
+      if (!forgeRecord) {
+        return c.json<ErrorBody>(errResp('The flock is resting. Try again in a moment.'), 503);
       }
 
       const roundId = Math.random().toString(36).slice(2, 14);
@@ -456,11 +472,12 @@ api.post('/forge', async (c) => {
   try {
     const gen = await resolvePostGen(postId);
 
+    const brood = await getBroodState(gen, userId);
     const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
     const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
 
-    if (judged < 3) {
-      return c.json<ErrorBody>(errResp('Judge three nests first'), 409);
+    if (brood.cycleJudged < 3) {
+      return c.json<ErrorBody>(errResp('Investigate three nests before laying an egg'), 409);
     }
 
     const body = await c.req.json<ForgeRequest>();
@@ -469,9 +486,9 @@ api.post('/forge', async (c) => {
       return c.json<ErrorBody>(errResp('That egg does not look right'), 400);
     }
 
-    const wonRace = (await redis.incrBy(genUserForgeFlagKey(gen, userId), 1)) === 1;
+    const wonRace = (await redis.incrBy(genUserCycleForgeFlagKey(gen, userId, brood.cycle), 1)) === 1;
     if (!wonRace) {
-      return c.json<ErrorBody>(errResp('You already laid an egg today'), 409);
+      return c.json<ErrorBody>(errResp('You have already laid an egg for this brood'), 409);
     }
 
     const currentGenRaw = await redis.get('latest:gen');
@@ -486,7 +503,11 @@ api.post('/forge', async (c) => {
       // The forgery can still be stored if username lookup fails.
     }
 
-    const forgeId = `h-${gen}-${userId}`;
+    const forgeCount = await redis.incrBy(genUserForgeCountKey(gen, userId), 1);
+    const legacyId = `h-${gen}-${userId}`;
+    const legacyExists = !!(await redis.get(forgeKey(legacyId)));
+    const sequence = forgeCount + (legacyExists ? 1 : 0);
+    const forgeId = forgeCount === 1 && !legacyExists ? legacyId : `${legacyId}-${sequence}`;
     const record = {
       id: forgeId,
       gen,
@@ -499,10 +520,14 @@ api.post('/forge', async (c) => {
       lateArchive: archive,
     };
 
-    await redis.set(`gen:${gen}:u:${userId}:forgeId`, forgeId);
-
-    const { storeForgery } = await import('../core/forgeries');
+    const previousForgeId = await redis.get(genUserForgeIdKey(gen, userId));
+    if (previousForgeId) {
+      await redis.hSet(genUserForgeIdsKey(gen, userId), { [previousForgeId]: '0' });
+    }
     await storeForgery(record);
+    await redis.hSet(genUserForgeIdsKey(gen, userId), { [forgeId]: String(sequence) });
+    await redis.set(genUserForgeIdKey(gen, userId), forgeId);
+    const nextBrood = await advanceBrood(gen, userId);
 
     const { streak } = await completeDay(userId, gen, archive);
     await syncTierFlairIfChanged(userId, previousTier);
@@ -513,14 +538,16 @@ api.post('/forge', async (c) => {
     const caught = caughtRaw ? parseInt(caughtRaw, 10) : 0;
 
     const myEgg = {
+      id: forgeId,
       egg,
       shown: 0,
       fooled: 0,
+      createdAt: record.createdAt,
     };
 
     const response: ForgeResponse = {
       myEgg,
-      progress: { judged, caught, forged: true, nextNest: null },
+      progress: { judged, caught, forged: true, nextNest: 1, cycle: nextBrood.cycle, cycleJudged: 0 },
       streak,
       tier,
     };
@@ -550,28 +577,40 @@ api.get('/results', async (c) => {
     const gen = await resolvePostGen(postId);
     await processDueBotInspections(gen);
 
-    const forgeIdRaw = await redis.get(`gen:${gen}:u:${userId}:forgeId`);
-    let myEgg: { egg: unknown; shown: number; fooled: number } | null = null;
-    if (forgeIdRaw) {
-      const stats = await redis.hGetAll(`forge:${forgeIdRaw}:stats`);
-      const eggRaw = await redis.get(`forge:${forgeIdRaw}`);
-      const parsed = eggRaw ? (JSON.parse(eggRaw) as { egg?: unknown }) : null;
-      if (parsed?.egg) {
-        const shown = parseInt(stats.shown ?? '0', 10);
-        const caughtCount = parseInt(stats.caught ?? '0', 10);
-        myEgg = {
-          egg: parsed.egg,
-          shown,
-          fooled: Math.max(0, shown - caughtCount),
-        };
-      }
-    }
+    const forgeIdRaw = await redis.get(genUserForgeIdKey(gen, userId));
+    const ownedMap = await redis.hGetAll(genUserForgeIdsKey(gen, userId));
+    const ownedIds = Object.keys(ownedMap);
+    if (forgeIdRaw && !ownedIds.includes(forgeIdRaw)) ownedIds.push(forgeIdRaw);
+    const orderedIds = ownedIds.sort((a, b) => {
+      const aOrder = parseInt(ownedMap[a] ?? '0', 10);
+      const bOrder = parseInt(ownedMap[b] ?? '0', 10);
+      return bOrder - aOrder || b.localeCompare(a);
+    });
+    const myEggs = (await Promise.all(orderedIds.slice(0, 6).map(async (id) => {
+      const [stats, eggRaw] = await Promise.all([
+        redis.hGetAll(`forge:${id}:stats`),
+        redis.get(forgeKey(id)),
+      ]);
+      const parsed = eggRaw ? (JSON.parse(eggRaw) as { egg?: unknown; createdAt?: number }) : null;
+      if (!parsed?.egg) return null;
+      const shown = parseInt(stats.shown ?? '0', 10);
+      const caughtCount = parseInt(stats.caught ?? '0', 10);
+      return {
+        id,
+        egg: parsed.egg,
+        shown,
+        fooled: Math.max(0, shown - caughtCount),
+        createdAt: parsed.createdAt,
+      };
+    }))).filter((egg): egg is NonNullable<typeof egg> => egg !== null);
+    const myEgg = myEggs[0] ?? null;
 
     const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
     const caughtRaw = await redis.get(`gen:${gen}:u:${userId}:caught`);
     const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
     const caught = caughtRaw ? parseInt(caughtRaw, 10) : 0;
     const forged = !!forgeIdRaw;
+    const brood = await getBroodState(gen, userId);
 
     const profile = await redis.hGetAll(userProfileKey(userId));
     const streak = parseInt(profile.streak ?? '0', 10);
@@ -595,7 +634,8 @@ api.get('/results', async (c) => {
     ]);
     const response: ResultsResponse = {
       myEgg,
-      progress: { judged, caught, forged, nextNest: null },
+      myEggs,
+      progress: { judged, caught, forged, nextNest: brood.cycleJudged >= 3 ? null : brood.cycleJudged + 1, cycle: brood.cycle, cycleJudged: brood.cycleJudged },
       streak,
       tier,
       generation,
