@@ -4,11 +4,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('@devvit/web/server', async () => await import('../local/mocks/devvit-server'));
 
-import { runAs, resetStore } from '../local/mocks/devvit-server';
+import { runAs, resetStore, redis } from '../local/mocks/devvit-server';
 import { app } from '../local/app';
 import { getOrCreateSignature } from '../src/server/core/generation';
 import { seedBots } from '../src/server/core/bots';
-import { storeForgery } from '../src/server/core/forgeries';
+import { storeForgery, getHallOfForgers } from '../src/server/core/forgeries';
 import { createPost } from '../src/server/core/post';
 import { hostEgg, startSignature } from '../src/shared/signature';
 
@@ -127,10 +127,12 @@ describe('rounds', () => {
     expect((await call('alice', post, 'POST', '/api/judge', body)).status).toBe(409);
   });
 
-  it('a fourth nest is refused with 409', async () => {
+  it('requires a forgery before starting the next brood', async () => {
     const post = await openGeneration(0);
     await playThreeNests('alice', post);
-    expect((await call('alice', post, 'GET', '/api/round')).status).toBe(409);
+    const next = await call('alice', post, 'GET', '/api/round');
+    expect(next.status).toBe(409);
+    expect(next.json.message).toContain('Lay your egg');
   });
 
   it('another player cannot answer my round', async () => {
@@ -155,11 +157,33 @@ describe('forging', () => {
     expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
   });
 
-  it('works once, then 409', async () => {
+  it('allows another forgery after the next brood and preserves both eggs', async () => {
     const post = await openGeneration(0);
     await playThreeNests('alice', post);
-    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(200);
-    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
+    const first = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(first.status).toBe(200);
+
+    const earlyForge = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(earlyForge.status).toBe(409);
+
+    await playThreeNests('alice', post);
+    const second = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(second.status).toBe(200);
+    expect(second.json.myEgg.id).not.toBe(first.json.myEgg.id);
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.myEggs).toHaveLength(2);
+    expect(results.json.myEgg.id).toBe(second.json.myEgg.id);
+  });
+
+  it('replenishes rival eggs after a player has seen the original pool', async () => {
+    const post = await openGeneration(0);
+    await redis.hSet('gen:0:u:alice:seen', Object.fromEntries(
+      Array.from({ length: 24 }, (_, index) => [`b-0-${index}`, '1'])
+    ));
+    const round = await call('alice', post, 'GET', '/api/round');
+    expect(round.status).toBe(200);
+    expect(round.json.eggs).toHaveLength(5);
   });
 
   it('rejects malformed eggs', async () => {
@@ -168,6 +192,22 @@ describe('forging', () => {
     expect((await call('alice', post, 'POST', '/api/forge', { egg: { baseHue: 'x' } })).status).toBe(400);
     const tooMany = { ...validEgg(), scrawls: Array.from({ length: 9 }, () => [[0.1, 0.1], [0.5, 0.5]]) };
     expect((await call('alice', post, 'POST', '/api/forge', { egg: tooMany })).status).toBe(400);
+  });
+});
+
+describe('multi-egg competition', () => {
+  it('aggregates a player\'s separate eggs into one Hall entry', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    const first = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    await playThreeNests('alice', post);
+    const second = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+
+    await redis.hSet(`forge:${first.json.myEgg.id}:stats`, { shown: '3', caught: '1' });
+    await redis.hSet(`forge:${second.json.myEgg.id}:stats`, { shown: '2', caught: '0' });
+    const hall = await getHallOfForgers(0);
+    expect(hall.filter((entry) => entry.name === 'alice')).toHaveLength(1);
+    expect(hall.find((entry) => entry.name === 'alice')).toMatchObject({ shown: 5, foolRate: 0.8 });
   });
 });
 
