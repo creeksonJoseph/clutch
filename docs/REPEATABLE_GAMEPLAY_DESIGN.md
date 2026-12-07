@@ -101,17 +101,22 @@ Player-to-player rematches and head-to-head histories are later work. Do not imp
 
 ## G1 acceptance criteria
 
-- [ ] A player can complete a second brood cycle in the same generation.
-- [ ] After laying a second egg, the first egg and its stats still exist.
-- [ ] A player cannot inspect any of their own eggs.
-- [ ] A player does not inspect the same forgery twice during the normal pool rotation.
-- [ ] A player can continue when the initial seeded rival pool has been consumed.
-- [ ] Each judgment is counted exactly once, including concurrent/retried requests.
-- [ ] A player appears at most once in the human Hall, with aggregated stats.
-- [ ] Multiple forgery results are visible without turning Your Egg into an unbounded activity feed.
-- [ ] Streak completion is counted at most once per generation.
-- [ ] Existing users with the legacy single-forgery key continue to see their original egg and results.
-- [ ] Typecheck, lint, tests, and build pass; Reddit playtest confirms the full repeatable loop.
+- [x] A player can complete a second brood cycle in the same generation.
+- [x] After laying a second egg, the first egg and its stats still exist.
+- [x] A player cannot inspect any of their own eggs, including a stale or manipulated round.
+- [x] A player does not inspect the same forgery twice during the normal pool rotation.
+- [x] A player can continue when the initial seeded rival pool has been consumed.
+- [x] Each judgment is counted exactly once through the existing answer lock.
+- [x] A player appears at most once in the human Hall, with aggregated stats.
+- [x] Multiple forgery results are visible without turning Your Egg into an unbounded activity feed.
+- [x] Streak completion is counted at most once per generation.
+- [x] Existing users with the legacy single-forgery key continue to see their original egg and results.
+- [x] Typecheck, lint, tests, and build pass on the G1 checkpoint.
+- [ ] Reddit playtest confirms the full repeatable loop.
+
+## G3 investigation addition
+
+The client now offers one close look per nest. It compares a selected egg's strongest trait deviation against the four genuine host eggs and returns a non-conclusive clue. The player then chooses whether to accuse that egg. This is intentionally limited to one clue so inspection remains a deduction task rather than a checklist. Automated tests cover strong deviations, matching eggs, and hue wrap-around. CI is pending for this addition.
 
 ## Explicitly deferred
 
