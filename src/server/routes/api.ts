@@ -387,6 +387,9 @@ api.post('/judge', async (c) => {
       return c.json<ErrorBody>(errResp('Forgery not found'), 404);
     }
     const forgeRecord = JSON.parse(forgeRecordRaw);
+    if (!forgeRecord.isBot && forgeRecord.authorId === userId) {
+      return c.json<ErrorBody>(errResp('You cannot inspect your own egg'), 409);
+    }
     if (!forgeRecord.egg) {
       return c.json<ErrorBody>(errResp('Forgery data missing'), 404);
     }
