@@ -130,3 +130,8 @@ export function genUserRivalsKey(gen: number, uid: string): string {
 export function genUserRivalStatsKey(gen: number, uid: string, rivalId: string): string {
   return `gen:${gen}:u:${uid}:rival:${rivalId}:stats`;
 }
+
+
+export function genUserSpotlightKey(gen: number, uid: string): string {
+  return `gen:${gen}:u:${uid}:spotlight`;
+}
