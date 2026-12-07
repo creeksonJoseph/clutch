@@ -35,7 +35,7 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 
 ## Current implementation limitations
 
-The current server still limits each player to three judged nests and one forgery per generation. Once both are complete, the Nest shows a completion state and the player can browse Your Egg, Hall, and Evolution. This is a known product limitation, not the intended long-term game loop.
+Gameplay Phase G1 now implements repeatable three-investigation brood cycles. After each brood, the player can lay another egg and is returned to The Nest. Generation-wide investigation totals remain intact, each egg has its own ID and inspection stats, old eggs are retained, and the rival pool replenishes when unseen eggs run out. The Hall now aggregates multiple eggs into one human player entry. G1 is awaiting CI and Reddit playtesting before it is marked complete.
 
 The existing named rivals, automated inspections, human Hall, separate rival board, and generation evolution are foundations. Rich rival histories, rematches, events, mastery achievements, investigation tools, and deeper environmental animation have not yet been implemented.
 
@@ -66,7 +66,7 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 ## Next implementation phases
 
 - [x] Gameplay Phase 0: Audit current round/forge limits and document the repeatable brood-cycle model, multi-egg ownership, pool replenishment, player-level Hall aggregation, streak boundaries, and migration compatibility in [REPEATABLE_GAMEPLAY_DESIGN.md](REPEATABLE_GAMEPLAY_DESIGN.md).
-- [ ] Gameplay Phase 1: Implement repeatable investigation and forging. Preserve daily generation/evolution boundaries while allowing more than three investigations and more than one forgery. Prevent duplicate judgments and self-inspection; ensure the player always has an available activity.
+- [ ] Gameplay Phase 1 (G1): Code implemented on this branch. Automated CI and Reddit playtesting must pass before completion. The implementation supports multiple three-nest brood cycles, one new egg per cycle, unique multi-egg ownership, unseen-pool replenishment, self-inspection prevention, generation-wide no-repeat tracking, and player-level Hall aggregation.
 
 - [ ] Gameplay Phase 2: Rework The Nest as the immersive home screen. Make the next playable activity obvious and remove dead-end completion states.
 - [ ] Gameplay Phase 3: Improve investigation feedback and reveal moments. Keep clues understandable and useful.
@@ -88,4 +88,4 @@ Potential challenge/event concepts: Perfect Imitation, Brood Panic, Blind Inspec
 
 The earlier lint failures came from a synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
-The gameplay redesign above is approved product direction. Its implementation phases are not yet complete. PR #19 remains a draft and has not been merged or deployed.
+The gameplay redesign above is approved product direction. G1 code is implemented but remains unverified until the current CI run and a Reddit playtest pass. G2-G8 are not implemented. PR #19 remains a draft and has not been merged or deployed.
