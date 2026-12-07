@@ -375,17 +375,18 @@ api.post('/judge', async (c) => {
     const caught = pick === round.correctIndex;
     const previousJudgeTier = profileTier(await redis.hGetAll(userProfileKey(userId)));
     const authorId = typeof forgeRecord.authorId === 'string' ? forgeRecord.authorId : null;
-    const previousAuthorTier = authorId
+    const isHumanAuthor = !!authorId && !forgeRecord.isBot;
+    const previousAuthorTier = isHumanAuthor
       ? profileTier(await redis.hGetAll(userProfileKey(authorId)))
       : null;
 
     const { progress, forgeryStats } = await recordJudgment(
       gen, userId, roundId, pick, round.correctIndex, round.forgeId,
-      !!authorId && !forgeRecord.isBot, authorId, !caught
+      isHumanAuthor, authorId, !caught
     );
 
     await syncTierFlairIfChanged(userId, previousJudgeTier);
-    if (authorId && previousAuthorTier) {
+    if (isHumanAuthor && authorId && previousAuthorTier) {
       await syncTierFlairIfChanged(
         authorId,
         previousAuthorTier,

@@ -81,3 +81,23 @@ export function userProfileKey(uid: string): string {
 export function cycleKey(date: string): string {
   return `cycle:${date}`;
 }
+
+export function botStatsKey(botId: string): string {
+  return `bot:${botId}:stats`;
+}
+
+export function forgeBotInspectorsKey(forgeId: string): string {
+  return `forge:${forgeId}:botInspectors`;
+}
+
+export function forgeBotLockKey(forgeId: string): string {
+  return `forge:${forgeId}:botlock`;
+}
+
+export function forgeBotLogKey(forgeId: string): string {
+  return `forge:${forgeId}:botLog`;
+}
+
+export function genBotsKey(gen: number): string {
+  return `gen:${gen}:bots`;
+}
