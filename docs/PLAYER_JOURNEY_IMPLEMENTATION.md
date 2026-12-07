@@ -44,7 +44,7 @@ Gameplay G1-G7 code and automated CI are complete:
 - Side-by-side previous/current genuine clutches and explanations of actual trait changes.
 - Lifetime Detective and Forger mastery tracks with skill-based titles and clear next milestones.
 
-G8 adds custom illustrated rival portraits to the Hall, challenge banner, and verdict reveal. Its CI run is pending. Reddit playtesting is still required; no live Reddit playtest has been claimed.
+G8 adds custom illustrated rival portraits to the Hall, personal rivalry records, Rival Spotlight banner, verdict reveal, and Your Egg rival-verdict history. Egg selection also has tactile hover/selected feedback with reduced-motion support. Its CI run is pending. Reddit playtesting is still required; no live Reddit playtest has been claimed.
 
 ## Agreed gameplay direction
 
