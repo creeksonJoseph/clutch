@@ -39,6 +39,7 @@ export const Game = () => {
       <div className="flex flex-col items-center justify-center min-h-[100dvh] gap-4 p-4">
         <p className="text-2xl font-display text-ink">The nest wobbled.</p>
         <p className="text-ink-soft">Something went wrong. Try again.</p>
+        <p className="text-xs text-ink-soft max-w-xs text-center">{error}</p>
         <button
           onClick={loadInit}
           className="bg-ink text-paper h-10 rounded px-4 cursor-pointer"

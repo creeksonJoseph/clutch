@@ -20,9 +20,21 @@ import { hostClutch, hostEgg } from '../../shared/signature';
 import { mulberry32, hashString } from '../../shared/rng';
 import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
 import { tellText, computeTier } from '../../shared/copy';
-import { userProfileKey } from '../core/keys';
+import { userProfileKey, forgeKey } from '../core/keys';
 
 type ErrorBody = { status: 'error'; message: string };
+
+// One source of truth for "which generation is this post". Every route must use it.
+// An unbound post (created before binding existed) is pinned to the latest generation
+// once, so it never drifts when later generations are created.
+async function resolvePostGen(postId: string): Promise<number> {
+  const raw = await redis.get(`post:${postId}:gen`);
+  if (raw) return parseInt(raw, 10);
+  const latestRaw = await redis.get('latest:gen');
+  const latest = latestRaw ? parseInt(latestRaw, 10) : 0;
+  await redis.set(`post:${postId}:gen`, String(latest));
+  return latest;
+}
 
 function errResp(message: string): ErrorBody {
   return { status: 'error', message };
@@ -78,10 +90,9 @@ api.get('/init', async (c) => {
   }
 
   try {
-    const genRaw = await redis.get(`post:${postId}:gen`);
     const currentGenRaw = await redis.get('latest:gen');
     const currentGen = currentGenRaw ? parseInt(currentGenRaw, 10) : 0;
-    const gen = genRaw ? parseInt(genRaw, 10) : currentGen;
+    const gen = await resolvePostGen(postId);
 
     const sig = await getOrCreateSignature(gen);
     const clutch = hostClutch(sig);
@@ -181,8 +192,7 @@ api.get('/round', async (c) => {
   }
 
   try {
-    const genRaw = await redis.get(`post:${postId}:gen`);
-    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+    const gen = await resolvePostGen(postId);
 
     const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
     const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
@@ -199,7 +209,18 @@ api.get('/round', async (c) => {
         const answeredRaw = await redis.get(`round:${openRaw}:answered`);
         if (!answeredRaw || parseInt(answeredRaw, 10) !== 1) {
           const sig = await getOrCreateSignature(gen);
-          const eggs = [hostEgg(sig, hashString(`${openRaw}:h:0`))];
+          const forgeJson = await redis.get(forgeKey(round.forgeId));
+          if (forgeJson) {
+            const forged = JSON.parse(forgeJson) as { egg: Egg };
+            const eggs = [0, 1, 2, 3].map((i) => hostEgg(sig, hashString(`${openRaw}:h:${i}`)));
+            eggs.splice(round.correctIndex, 0, forged.egg);
+            return c.json<RoundResponse>({
+              roundId: openRaw,
+              nest: round.n,
+              eggs,
+            }, 200);
+          }
+          const eggs: Egg[] = [];
           return c.json<RoundResponse>({
             roundId: openRaw,
             nest: round.n,
@@ -280,8 +301,7 @@ api.post('/judge', async (c) => {
       return c.json<ErrorBody>(errResp('Already answered'), 409);
     }
 
-    const genRaw = await redis.get(`post:${postId}:gen`);
-    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+    const gen = await resolvePostGen(postId);
 
     const sig = await getOrCreateSignature(gen);
     const forgeRecordRaw = await redis.get(`forge:${round.forgeId}`);
@@ -358,8 +378,7 @@ api.post('/forge', async (c) => {
   }
 
   try {
-    const genRaw = await redis.get(`post:${postId}:gen`);
-    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+    const gen = await resolvePostGen(postId);
 
     const judgedRaw = await redis.get(`gen:${gen}:u:${userId}:judged`);
     const judged = judgedRaw ? parseInt(judgedRaw, 10) : 0;
@@ -451,8 +470,7 @@ api.get('/results', async (c) => {
   }
 
   try {
-    const genRaw = await redis.get(`post:${postId}:gen`);
-    const gen = genRaw ? parseInt(genRaw, 10) : 0;
+    const gen = await resolvePostGen(postId);
 
     const forgeIdRaw = await redis.get(`gen:${gen}:u:${userId}:forgeId`);
     let myEgg: { egg: unknown; shown: number; fooled: number } | null = null;

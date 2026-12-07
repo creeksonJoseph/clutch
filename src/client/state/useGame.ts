@@ -47,9 +47,15 @@ export function useGame() {
       setPick(-1);
       setNest(data.nest);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start round');
+      const message = err instanceof Error ? err.message : 'Failed to start round';
+      // The server says all nests are done: our progress was stale, so resync instead of erroring.
+      if (message.includes('All three nests')) {
+        await loadInit();
+        return;
+      }
+      setError(message);
     }
-  }, [init]);
+  }, [init, loadInit]);
 
   const judge = useCallback(
     async (index: number) => {
