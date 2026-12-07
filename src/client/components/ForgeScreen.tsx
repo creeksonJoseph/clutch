@@ -110,10 +110,10 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
             key={t.id}
             onClick={() => setTab(t.id)}
             aria-pressed={tab === t.id}
-            className={`h-10 px-3 rounded text-sm font-medium transition-colors ${
+            className={`h-9 px-3 text-sm font-medium transition-colors ${
               tab === t.id
-                ? 'bg-straw text-ink'
-                : 'bg-paper-2 text-ink border border-ink'
+                ? 'bg-ink text-paper'
+                : 'text-ink-soft hover:text-ink'
             }`}
           >
             {t.label}
