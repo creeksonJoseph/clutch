@@ -197,6 +197,27 @@ describe('forging', () => {
     expect(secondRound.json.nest).toBe(2);
   });
 
+  it('rejects a stale or forged round that points to the player\'s own egg', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    const laid = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(laid.status).toBe(200);
+
+    await redis.set('round:ownround1', JSON.stringify({
+      gen: 0,
+      uid: 'alice',
+      forgeId: laid.json.myEgg.id,
+      correctIndex: 0,
+      n: 1,
+    }));
+    const result = await call('alice', post, 'POST', '/api/judge', {
+      roundId: 'ownround1',
+      pick: 0,
+    });
+    expect(result.status).toBe(409);
+    expect(result.json.message).toContain('own egg');
+  });
+
   it('migrates a legacy completed player into a fresh brood without losing their egg', async () => {
     const post = await openGeneration(0);
     const legacyEgg = validEgg();
