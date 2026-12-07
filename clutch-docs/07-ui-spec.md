@@ -138,6 +138,22 @@ Hall and Evolution are separate destinations in the game dock. Do not embed a le
 
 Your Egg is a persistent destination, not an end screen. After forging, return the player to The Nest and start the next brood. Keep Hall and Evolution as separate destinations.
 
+### Hall page
+
+- The human Hall ranks people, not individual eggs. Aggregate all eligible eggs by author and show one row per player.
+- Keep the human Hall and named rival board separate.
+- The rival board shows each of the six familiar characters once, with their title, judging/forging style, total inspections, and fool rate aggregated across their four eggs.
+- Add a `Your rivalries` section only for rivals the player has actually encountered. Show encounter count, how many of their eggs the player caught, and how many fooled the player.
+- Do not label the characters as NPCs or imply they are real Reddit users.
+- When a player encounters a rival they have previously faced, the reveal says `You've faced this rival before.`
+- If there are no personal rival records yet, keep the section hidden rather than showing empty statistics.
+
+### Evolution page
+
+- Keep the page focused on the species signature and how it changes between generations.
+- Show the current generation's host egg traits and a short explanation of the most meaningful adaptation.
+- Do not duplicate the Hall or personal rivalry board here.
+
 ### Loading, empty, and error states
 
 - Loading: the header plus a ghost nest (5 egg outlines in `--straw`, pulsing opacity 0.4 to 0.8 over 1.2 s). Never a spinner.
@@ -155,11 +171,14 @@ Your Egg is a persistent destination, not an end screen. After forging, return t
 | Nest label | `Brood {cycle} · Nest {n} of 3` |
 | Caught banner | `Caught it.` |
 | Fooled banner | `Fooled. You threw out a real egg.` |
-| Investigation controls | `Inspect egg` / `Accuse this egg` |\n| Next button | `Next nest` / `Build your forgery` |
+| Familiar rival reveal | `You've faced this rival before.` |
+| Investigation controls | `Inspect egg` / `Accuse this egg` |
+| Next button | `Next nest` / `Build your forgery` |
 | Forge intro (above reference strip) | `Now be the cuckoo. Copy the hosts' eggs.` |
 | Reference label | `The hosts' eggs today` |
 | Lay button | `Lay egg` / `Laying...` |
-| After laying (toast, 2 s) | `Your egg is in a nest.` |\n| Close-look prompt | `Choose one close look before you decide. You only get one per nest.` |
+| After laying (toast, 2 s) | `Your egg is in a nest.` |
+| Close-look prompt | `Choose one close look before you decide. You only get one per nest.` |
 | Archive pill tooltip | `This generation is over. Your egg will not change evolution.` |
 | Join button | `Join r/{subreddit}` |
 
