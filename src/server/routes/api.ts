@@ -499,7 +499,12 @@ api.post('/judge', async (c) => {
       challengeResult: round.challenge
         ? { success: challengeSuccess, rivalName: round.challenge.rivalName }
         : undefined,
-      forger: { name: forgeRecord.authorName, isBot: forgeRecord.isBot, familiar: familiarRival },
+      forger: {
+        name: forgeRecord.authorName,
+        isBot: forgeRecord.isBot,
+        familiar: familiarRival,
+        rivalId: forgeRecord.isBot && authorId && BOT_PERSONALITY_BY_ID[authorId] ? authorId : null,
+      },
       forgeryStats,
       progress,
     };
