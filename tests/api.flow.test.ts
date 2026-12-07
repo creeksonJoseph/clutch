@@ -101,6 +101,26 @@ describe('every route agrees on the generation (regression for the /api/round 40
   });
 });
 
+describe('mastery stats API', () => {
+  it('returns lifetime investigation and forgery stats for mastery progress', async () => {
+    const post = await openGeneration(0);
+    const round = await call('alice', post, 'GET', '/api/round');
+    const record = JSON.parse((await redis.get(`round:${round.json.roundId}`)) ?? '{}');
+    await call('alice', post, 'POST', '/api/judge', {
+      roundId: round.json.roundId,
+      pick: record.correctIndex,
+    });
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.masteryStats).toMatchObject({
+      judged: 1,
+      caught: 1,
+      mineShown: 0,
+      mineFooled: 0,
+    });
+  });
+});
+
 describe('species evolution data', () => {
   it('returns genuine clutches from the current and previous generations', async () => {
     const post = await openGeneration(1);
