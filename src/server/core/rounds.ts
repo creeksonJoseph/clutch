@@ -7,6 +7,7 @@ import {
   genUserJudgedKey,
   genUserCaughtKey,
   genUserOpenKey,
+  userProfileKey,
 } from './keys';
 import type { Progress } from '../../shared/types';
 
@@ -39,8 +40,10 @@ export async function recordJudgment(
 
   const judged = await redis.incrBy(genUserJudgedKey(gen, uid), 1);
   let judgedCaught = 0;
+  await redis.hIncrBy(userProfileKey(uid), 'judged', 1);
   if (caught) {
     judgedCaught = await redis.incrBy(genUserCaughtKey(gen, uid), 1);
+    await redis.hIncrBy(userProfileKey(uid), 'caught', 1);
   }
 
   if (isAuthorHuman && authorId) {
@@ -58,6 +61,3 @@ export async function recordJudgment(
   };
 }
 
-function userProfileKey(uid: string): string {
-  return `user:${uid}:profile`;
-}
