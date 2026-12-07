@@ -124,6 +124,11 @@ export const Game = () => {
                 <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>
                   {caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}
                 </p>
+                <p className="text-xs text-ink-soft">
+                  {judgeResult.forger.isBot
+                    ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'} (NPC)`
+                    : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}
+                </p>
                 <TellHint tell={judgeResult.tell} />
                 {revealComplete && (
                   <button
