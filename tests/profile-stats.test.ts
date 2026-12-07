@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { redis } = vi.hoisted(() => ({
   redis: {
+    get: vi.fn(async () => undefined),
     incrBy: vi.fn(async () => 1),
     hIncrBy: vi.fn(async () => 1),
     hSet: vi.fn(async () => undefined),

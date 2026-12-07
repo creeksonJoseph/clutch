@@ -4,11 +4,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('@devvit/web/server', async () => await import('../local/mocks/devvit-server'));
 
-import { runAs, resetStore } from '../local/mocks/devvit-server';
+import { runAs, resetStore, redis } from '../local/mocks/devvit-server';
 import { app } from '../local/app';
 import { getOrCreateSignature } from '../src/server/core/generation';
 import { seedBots } from '../src/server/core/bots';
-import { storeForgery } from '../src/server/core/forgeries';
+import { storeForgery, getHallOfForgers } from '../src/server/core/forgeries';
 import { createPost } from '../src/server/core/post';
 import { hostEgg, startSignature } from '../src/shared/signature';
 
@@ -101,6 +101,38 @@ describe('every route agrees on the generation (regression for the /api/round 40
   });
 });
 
+describe('mastery stats API', () => {
+  it('returns lifetime investigation and forgery stats for mastery progress', async () => {
+    const post = await openGeneration(0);
+    const round = await call('alice', post, 'GET', '/api/round');
+    const record = JSON.parse((await redis.get(`round:${round.json.roundId}`)) ?? '{}');
+    await call('alice', post, 'POST', '/api/judge', {
+      roundId: round.json.roundId,
+      pick: record.correctIndex,
+    });
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.masteryStats).toMatchObject({
+      judged: 1,
+      caught: 1,
+      mineShown: 0,
+      mineFooled: 0,
+    });
+  });
+});
+
+describe('species evolution data', () => {
+  it('returns genuine clutches from the current and previous generations', async () => {
+    const post = await openGeneration(1);
+    const init = await call('alice', post, 'GET', '/api/init');
+
+    expect(init.status).toBe(200);
+    expect(init.json.clutch).toHaveLength(4);
+    expect(init.json.previousClutch).toHaveLength(4);
+    expect(Array.isArray(init.json.evolutionChanges)).toBe(true);
+  });
+});
+
 describe('rounds', () => {
   it('resuming an open nest returns the same 5 eggs', async () => {
     const post = await openGeneration(0);
@@ -127,10 +159,12 @@ describe('rounds', () => {
     expect((await call('alice', post, 'POST', '/api/judge', body)).status).toBe(409);
   });
 
-  it('a fourth nest is refused with 409', async () => {
+  it('requires a forgery before starting the next brood', async () => {
     const post = await openGeneration(0);
     await playThreeNests('alice', post);
-    expect((await call('alice', post, 'GET', '/api/round')).status).toBe(409);
+    const next = await call('alice', post, 'GET', '/api/round');
+    expect(next.status).toBe(409);
+    expect(next.json.message).toContain('Lay your egg');
   });
 
   it('another player cannot answer my round', async () => {
@@ -155,11 +189,201 @@ describe('forging', () => {
     expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
   });
 
-  it('works once, then 409', async () => {
+  it('allows another forgery after the next brood and preserves both eggs', async () => {
     const post = await openGeneration(0);
     await playThreeNests('alice', post);
-    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(200);
-    expect((await call('alice', post, 'POST', '/api/forge', { egg: validEgg() })).status).toBe(409);
+    const first = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(first.status).toBe(200);
+    const firstDailyProfile = await redis.hGetAll('user:alice:profile');
+
+    const earlyForge = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(earlyForge.status).toBe(409);
+
+    await playThreeNests('alice', post);
+    const second = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(second.status).toBe(200);
+    expect(second.json.myEgg.id).not.toBe(first.json.myEgg.id);
+    const secondDailyProfile = await redis.hGetAll('user:alice:profile');
+    expect(secondDailyProfile.days).toBe(firstDailyProfile.days);
+    expect(secondDailyProfile.streak).toBe(firstDailyProfile.streak);
+    expect(secondDailyProfile.forged).toBe(firstDailyProfile.forged);
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.myEggs).toHaveLength(2);
+    expect(results.json.myEgg.id).toBe(second.json.myEgg.id);
+  });
+
+  it('never shows a player their own egg or repeats a forgery in a generation', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    const laid = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(laid.status).toBe(200);
+
+    const firstRound = await call('alice', post, 'GET', '/api/round');
+    const firstRecord = JSON.parse((await redis.get(`round:${firstRound.json.roundId}`)) ?? '{}');
+    expect(firstRecord.forgeId).not.toBe(laid.json.myEgg.id);
+
+    await call('alice', post, 'POST', '/api/judge', { roundId: firstRound.json.roundId, pick: 0 });
+    const secondRound = await call('alice', post, 'GET', '/api/round');
+    const secondRecord = JSON.parse((await redis.get(`round:${secondRound.json.roundId}`)) ?? '{}');
+    expect(secondRecord.forgeId).not.toBe(firstRecord.forgeId);
+    expect(secondRound.json.nest).toBe(2);
+  });
+
+  it('rejects a stale or forged round that points to the player\'s own egg', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    const laid = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(laid.status).toBe(200);
+
+    await redis.set('round:ownround1', JSON.stringify({
+      gen: 0,
+      uid: 'alice',
+      forgeId: laid.json.myEgg.id,
+      correctIndex: 0,
+      n: 1,
+    }));
+    const result = await call('alice', post, 'POST', '/api/judge', {
+      roundId: 'ownround1',
+      pick: 0,
+    });
+    expect(result.status).toBe(409);
+    expect(result.json.message).toContain('own egg');
+  });
+
+  it('migrates a legacy completed player into a fresh brood without losing their egg', async () => {
+    const post = await openGeneration(0);
+    const legacyEgg = validEgg();
+    await redis.set('gen:0:u:alice:judged', '3');
+    await redis.set('gen:0:u:alice:caught', '2');
+    await redis.set('gen:0:u:alice:forgeId', 'h-0-alice');
+    await redis.set('forge:h-0-alice', JSON.stringify({
+      id: 'h-0-alice',
+      gen: 0,
+      authorId: 'alice',
+      authorName: 'alice',
+      isBot: false,
+      botSkill: null,
+      egg: legacyEgg,
+      createdAt: Date.now(),
+      lateArchive: false,
+    }));
+    await redis.hSet('forge:h-0-alice:stats', { shown: '2', caught: '1' });
+
+    const init = await call('alice', post, 'GET', '/api/init');
+    expect(init.json.progress).toMatchObject({
+      judged: 3,
+      caught: 2,
+      forged: true,
+      cycle: 1,
+      cycleJudged: 0,
+      nextNest: 1,
+    });
+    expect(init.json.myEgg).not.toBeNull();
+
+    const nextRound = await call('alice', post, 'GET', '/api/round');
+    expect(nextRound.status).toBe(200);
+    expect(nextRound.json.nest).toBe(1);
+  });
+
+  it('offers one rotating rival spotlight challenge and records a win', async () => {
+    const post = await openGeneration(0);
+    const first = await call('alice', post, 'GET', '/api/round');
+    expect(first.json.challenge).toMatchObject({
+      id: 'rival-spotlight',
+      rivalId: 'bot-prof-peck',
+      rivalName: 'Professor Peck',
+    });
+
+    const resumed = await call('alice', post, 'GET', '/api/round');
+    expect(resumed.json.roundId).toBe(first.json.roundId);
+    expect(resumed.json.challenge).toEqual(first.json.challenge);
+
+    const roundRecord = JSON.parse((await redis.get(`round:${first.json.roundId}`)) ?? '{}');
+    const verdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: first.json.roundId,
+      pick: roundRecord.correctIndex,
+    });
+    expect(verdict.json.challengeResult).toEqual({
+      success: true,
+      rivalName: 'Professor Peck',
+    });
+
+    for (let i = 0; i < 2; i++) {
+      const round = await call('alice', post, 'GET', '/api/round');
+      expect(round.json.challenge).toBeUndefined();
+      await call('alice', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
+    }
+    await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    const nextBrood = await call('alice', post, 'GET', '/api/round');
+    expect(nextBrood.json.challenge).toBeUndefined();
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.challengeWins).toBe(1);
+  });
+
+  it('does not award a spotlight win when the rival fools the player', async () => {
+    const post = await openGeneration(1);
+    const round = await call('alice', post, 'GET', '/api/round');
+    const record = JSON.parse((await redis.get(`round:${round.json.roundId}`)) ?? '{}');
+    const wrongPick = (record.correctIndex + 1) % 5;
+    const verdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: round.json.roundId,
+      pick: wrongPick,
+    });
+    expect(verdict.json.challengeResult).toMatchObject({ success: false });
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.json.challengeWins).toBe(0);
+  });
+
+  it('tracks familiar rivals and brings back a fresh egg for a rematch', async () => {
+    const post = await openGeneration(0);
+    const firstRound = await call('alice', post, 'GET', '/api/round');
+    const firstRoundRecord = JSON.parse((await redis.get(`round:${firstRound.json.roundId}`)) ?? '{}');
+    const firstRivalEgg = JSON.parse((await redis.get(`forge:${firstRoundRecord.forgeId}`)) ?? '{}');
+    expect(firstRivalEgg.isBot).toBe(true);
+    const encounteredRivalIds = new Set<string>([firstRivalEgg.authorId]);
+
+    const firstVerdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: firstRound.json.roundId,
+      pick: 0,
+    });
+    expect(firstVerdict.json.forger.familiar).toBe(false);
+
+    for (let i = 0; i < 2; i++) {
+      const round = await call('alice', post, 'GET', '/api/round');
+      const roundRecord = JSON.parse((await redis.get(`round:${round.json.roundId}`)) ?? '{}');
+      const rivalEgg = JSON.parse((await redis.get(`forge:${roundRecord.forgeId}`)) ?? '{}');
+      encounteredRivalIds.add(rivalEgg.authorId);
+      await call('alice', post, 'POST', '/api/judge', { roundId: round.json.roundId, pick: 0 });
+    }
+    await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+
+    const rematchRound = await call('alice', post, 'GET', '/api/round');
+    const rematchRoundRecord = JSON.parse((await redis.get(`round:${rematchRound.json.roundId}`)) ?? '{}');
+    const rematchEgg = JSON.parse((await redis.get(`forge:${rematchRoundRecord.forgeId}`)) ?? '{}');
+    expect(encounteredRivalIds.has(rematchEgg.authorId)).toBe(true);
+    expect(rematchEgg.id).not.toBe(firstRivalEgg.id);
+
+    const rematchVerdict = await call('alice', post, 'POST', '/api/judge', {
+      roundId: rematchRound.json.roundId,
+      pick: 0,
+    });
+    expect(rematchVerdict.json.forger.familiar).toBe(true);
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    const rematchRecord = results.json.rivalRecords.find((rival: { id: string }) => rival.id === rematchEgg.authorId);
+    expect(rematchRecord?.encounters).toBeGreaterThanOrEqual(2);
+  });
+
+  it('replenishes rival eggs after a player has seen the original pool', async () => {
+    const post = await openGeneration(0);
+    await redis.hSet('gen:0:u:alice:seen', Object.fromEntries(
+      Array.from({ length: 24 }, (_, index) => [`b-0-${index}`, '1'])
+    ));
+    const round = await call('alice', post, 'GET', '/api/round');
+    expect(round.status).toBe(200);
+    expect(round.json.eggs).toHaveLength(5);
   });
 
   it('rejects malformed eggs', async () => {
@@ -168,6 +392,22 @@ describe('forging', () => {
     expect((await call('alice', post, 'POST', '/api/forge', { egg: { baseHue: 'x' } })).status).toBe(400);
     const tooMany = { ...validEgg(), scrawls: Array.from({ length: 9 }, () => [[0.1, 0.1], [0.5, 0.5]]) };
     expect((await call('alice', post, 'POST', '/api/forge', { egg: tooMany })).status).toBe(400);
+  });
+});
+
+describe('multi-egg competition', () => {
+  it('aggregates a player\'s separate eggs into one Hall entry', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    const first = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    await playThreeNests('alice', post);
+    const second = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+
+    await redis.hSet(`forge:${first.json.myEgg.id}:stats`, { shown: '3', caught: '1' });
+    await redis.hSet(`forge:${second.json.myEgg.id}:stats`, { shown: '2', caught: '0' });
+    const hall = await getHallOfForgers(0);
+    expect(hall.filter((entry) => entry.name === 'alice')).toHaveLength(1);
+    expect(hall.find((entry) => entry.name === 'alice')).toMatchObject({ shown: 5, foolRate: 0.8 });
   });
 });
 

@@ -144,24 +144,44 @@ export async function seedBots(
     prevCatchRate = summary.catchRate ?? 0.5;
   }
 
-  const skillMean = Math.min(Math.max(0.5 + (prevCatchRate - 0.5), 0.25), 0.85);
+  const difficultyShift = (prevCatchRate - 0.5) * 0.12;
   const sig = JSON.parse(
     (await redis.get(`gen:${gen}:sig`)) ?? '{}'
   ) as Signature;
 
   for (let i = 0; i < 24; i++) {
-    const personality = BOT_PERSONALITIES[i];
-    const skill = personality
-      ? personality.forgeSkill
-      : Math.min(Math.max(skillMean + (i / 23 - 0.5) * 0.6, 0.05), 0.95);
+    const personality = BOT_PERSONALITIES[i % BOT_PERSONALITIES.length]!;
+    const variant = Math.floor(i / BOT_PERSONALITIES.length);
+    const skill = Math.min(Math.max(personality.forgeSkill + (variant - 1.5) * 0.04 + difficultyShift, 0.05), 0.95);
     const rec = botForgery(sig, skill, hashString(`bot:${gen}:${i}`));
     rec.id = `b-${gen}-${i}`;
-    rec.authorId = personality ? personality.id : `bot-wild-${i}`;
-    rec.authorName = personality ? personality.name : `Wild Cuckoo #${i - BOT_PERSONALITIES.length + 1}`;
+    rec.authorId = personality.id;
+    rec.authorName = personality.name;
     await storeForgery(rec);
-    if (personality) {
-      await redis.hSet(genBotsKey(gen), { [rec.id]: personality.id });
-      await redis.hIncrBy(botStatsKey(personality.id), 'forged', 1);
-    }
+    await redis.hSet(genBotsKey(gen), { [rec.id]: personality.id });
+    await redis.hIncrBy(botStatsKey(personality.id), 'forged', 1);
+  }
+}
+
+/**
+ * Add a fresh batch of anonymous rival eggs when a player has inspected the
+ * current pool. This keeps solo and low-traffic games playable indefinitely.
+ */
+export async function replenishBotPool(
+  gen: number,
+  sig: Signature,
+  storeForgery: (rec: ForgeRecord) => Promise<void>,
+  batchSize = 12
+): Promise<void> {
+  const end = await redis.incrBy(`gen:${gen}:wildPoolCount`, batchSize);
+  const start = end - batchSize + 1;
+
+  for (let index = start; index <= end; index++) {
+    const skill = Math.min(0.9, 0.2 + ((index * 17) % 65) / 100);
+    const record = botForgery(sig, skill, hashString(`wild-rival:${gen}:${index}`));
+    record.id = `b-${gen}-wild-${index}`;
+    record.authorId = `bot-wild-${index}`;
+    record.authorName = `Wild Cuckoo #${index}`;
+    await storeForgery(record);
   }
 }

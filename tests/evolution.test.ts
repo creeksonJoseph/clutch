@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botForgery, botJudge } from '../src/server/core/bots';
-import { evolve, pearson } from '../src/shared/evolution';
+import { compareSignatures, evolve, pearson } from '../src/shared/evolution';
 import { hostEgg, startSignature, type Signature } from '../src/shared/signature';
 import { hashString, mulberry32 } from '../src/shared/rng';
 import { extractTraits, TRAITS, zScore, type TraitId } from '../src/shared/traits';
@@ -113,6 +113,29 @@ function runSimulatedSeason(): number[] {
 
   return catchRates;
 }
+
+describe('generation comparison', () => {
+  it('explains which host traits became more consistent', () => {
+    const previous = startSignature();
+    const current: Signature = {
+      ...previous,
+      gen: 1,
+      traits: {
+        ...previous.traits,
+        speckleDensity: {
+          mean: previous.traits.speckleDensity.mean + 2.4,
+          spread: previous.traits.speckleDensity.spread * 0.6,
+        },
+      },
+    };
+
+    const changes = compareSignatures(previous, current);
+    expect(changes[0]).toMatchObject({
+      id: 'speckleDensity',
+      description: 'Speckle count is becoming more consistent.',
+    });
+  });
+});
 
 describe('evolution math', () => {
   it('calculates Pearson correlation and handles zero variance', () => {

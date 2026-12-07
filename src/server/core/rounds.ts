@@ -8,7 +8,10 @@ import {
   genUserCaughtKey,
   genUserOpenKey,
   userProfileKey,
+  genUserCycleJudgedKey,
+  genUserForgeIdKey,
 } from './keys';
+import { getBroodState } from './profile';
 import type { Progress } from '../../shared/types';
 
 export async function recordJudgment(
@@ -35,7 +38,9 @@ export async function recordJudgment(
   await redis.zIncrBy(genForgeriesKey(gen), forgeId, 1);
   await redis.hSet(genUserSeenKey(gen, uid), { [forgeId]: '1' });
 
+  const brood = await getBroodState(gen, uid);
   const judged = await redis.incrBy(genUserJudgedKey(gen, uid), 1);
+  const cycleJudged = await redis.incrBy(genUserCycleJudgedKey(gen, uid), 1);
   await redis.hIncrBy(userProfileKey(uid), 'judged', 1);
   const judgedCaught = await redis.incrBy(genUserCaughtKey(gen, uid), caught ? 1 : 0);
   if (caught) {
@@ -52,7 +57,14 @@ export async function recordJudgment(
   await redis.set(genUserOpenKey(gen, uid), '');
 
   return {
-    progress: { judged, caught: judgedCaught, forged: false, nextNest: judged >= 3 ? null : judged + 1 },
+    progress: {
+      judged,
+      caught: judgedCaught,
+      forged: !!(await redis.get(genUserForgeIdKey(gen, uid))),
+      nextNest: cycleJudged >= 3 ? null : cycleJudged + 1,
+      cycle: brood.cycle,
+      cycleJudged,
+    },
     forgeryStats: { shown, caught: caughtCount },
   };
 }

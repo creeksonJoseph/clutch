@@ -9,6 +9,7 @@ import { seedBots } from '../src/server/core/bots';
 import { storeForgery } from '../src/server/core/forgeries';
 import { simulateSeason } from '../src/server/core/simulate';
 import { createPost } from '../src/server/core/post';
+import { completeDay } from '../src/server/core/profile';
 
 type Json = Record<string, any>;
 const ctx = { userId: 't2_alice', username: 'alice', subredditName: 'clutch_test' };
@@ -21,6 +22,27 @@ async function get(postId: string, path: string) {
 }
 
 beforeEach(() => resetStore());
+
+describe('daily participation', () => {
+  it('counts one completed day per generation even when the player lays multiple eggs', async () => {
+    await runAs(ctx, async () => {
+      const first = await completeDay('alice', 2, false);
+      const second = await completeDay('alice', 2, false);
+      const archive = await completeDay('alice', 3, true);
+      const profile = await redis.hGetAll('user:alice:profile');
+
+      expect(first.streak).toBe(1);
+      expect(second.streak).toBe(1);
+      expect(archive.streak).toBe(1);
+      expect(profile).toMatchObject({
+        lastGen: '2',
+        streak: '1',
+        days: '1',
+        forged: '1',
+      });
+    });
+  });
+});
 
 describe('simulated season', () => {
   it('produces visible, non-negative, simulated history and advances the playable generation', async () => {

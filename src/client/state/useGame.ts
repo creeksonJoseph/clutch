@@ -31,9 +31,11 @@ export function useGame() {
       setError(null);
       const data = await api.init();
       setInit(data);
-      if (data.progress.judged >= 3 && data.progress.forged) {
-        setScreen('result');
-      } else if (data.progress.judged >= 3) {
+      setRound(null);
+      setJudgeResult(null);
+      setPick(-1);
+      const cycleJudged = data.progress.cycleJudged ?? data.progress.judged;
+      if (cycleJudged >= 3) {
         setScreen('forging');
       } else {
         setScreen('judging');
@@ -58,8 +60,8 @@ export function useGame() {
       setNest(data.nest);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to start round';
-      // The server says all nests are done: our progress was stale, so resync instead of erroring.
-      if (message.includes('All three nests')) {
+      // The player may have completed a brood in another tab. Resync into the forge step.
+      if (message.includes('Lay your egg to start the next brood')) {
         roundInFlightRef.current = false;
         await loadInit();
         return;

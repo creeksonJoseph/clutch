@@ -1,6 +1,6 @@
 # 07 - UI spec
 
-Visual identity: a **field naturalist's notebook**. Warm paper, ink, straw nests, and eggs that look hand-painted. No gradients on backgrounds, no glassy cards, no purple, no emoji, no stock icon packs. Everything is drawn with SVG shapes or text.
+Visual identity: a **field naturalist's notebook brought to life**. Warm paper, ink, straw nests, and eggs that look hand-painted. Avoid glossy gradients, glassy cards, purple, emoji, and stock icon packs. Subtle natural shading is allowed inside illustrated scenes. Game navigation uses small custom SVG icons; the world is drawn from SVG shapes and CSS.
 
 ## 7.1 Design tokens (`src/client/styles/tokens.css`)
 
@@ -40,11 +40,11 @@ Import these in both `splash.tsx` and `game.tsx`.
 
 ## 7.2 Layout rules
 
-- Root: `height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; max-width: 520px; margin: 0 auto; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));` No scrolling in any game screen at 360x640, 412x915, 1024x768.
+- Root: `height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-width: 520px; margin: 0 auto; padding: 10px 14px calc(8px + env(safe-area-inset-bottom));`. The main play area scrolls independently when necessary; the game dock stays visible.
 - Egg sizes are never hard-coded. Use `clamp(56px, 18vw, 96px)` for nest eggs, bounded further by height: `min(that, 11dvh)`.
 - Tap targets at least 44x44 px.
 - Header (row 1): left `Clutch` wordmark (display font, 20px), right a small pill: `Gen 14` (and `Archive` pill in `--straw-dark` outline when `archive`).
-- Footer (row 3): the primary action button, or empty.
+- Footer (row 3): a compact four-item game dock with custom SVG icons for Nest, Your Egg, Hall, and Evolution. The active destination uses an ink background. Keep labels visible and understandable.
 
 ## 7.3 Screens
 
@@ -54,16 +54,23 @@ Must make sense in two seconds. Height is set by the template's inline post; des
 
 - Row of the 4 host eggs (`Clutch.tsx`, small, slight random tilt from seed, a gentle idle wobble every 4 seconds).
 - Title: `Clutch` (display, 28px). Sub line: `A cuckoo hid a fake in the nest.` Pill: `Generation 14`.
-- One button: `Play` (or `See your egg` when the player already finished, or `Log in to play` disabled when logged out).
+- One button: `Play`, `Continue playing`, or `Forge your egg` depending on the current brood. Completing a brood never locks the player out.
 - Button calls `requestExpandedMode(event.nativeEvent, 'game')` (verify import and signature in the template).
 
 ### Judge screen
 
-Top area: instruction line (display, 20px): `One of these is a cuckoo's fake. Tap it.` Small label under: `Nest 1 of 3`.
-Center: `Nest.tsx`, an SVG straw bowl with the 5 eggs placed at these percent positions inside a square stage (x, y of egg center): `(22, 38) (50, 30) (78, 38) (36, 68) (64, 68)`. Each egg gets a fixed tilt of -6 to 6 degrees from its index. Nest bowl: an ellipse filled `--nest` plus 40 short straw strokes (`--straw`, 3px, round caps) generated with `mulberry32(hashString(roundId))`.
-Bottom: nothing until reveal, then the primary button `Next nest` (or `Build your forgery` after nest 3).
+Top area: the small cuckoo guide, one instruction line `Find the egg that doesn't belong.`, and a three-step brood progress indicator. Show the current brood and nest number.
 
-Flow: tap egg, then immediately lock input and play the reveal. No confirm button. A second tap does nothing.
+Center: `Nest.tsx`, an illustrated nest scene with five eggs placed at `(22, 38) (50, 30) (78, 38) (36, 68) (64, 68)`. Each egg gets a fixed tilt from its index. The nest bowl is an SVG ellipse with straw strokes; the scene uses restrained natural shading and foliage details. Egg selection has a slight lift and scale response, with a clear selected state. Reduced-motion settings remove the transform animation.
+
+Flow:
+1. Tap an egg to select it. The selection gets a clear outline.
+2. The player may use one close look per nest. `inspectEggAgainstClutch` compares the selected egg's strongest trait deviation with the genuine host clutch and returns a non-conclusive clue. It must not reveal the answer.
+3. The player can accuse the selected egg with `Accuse this egg`. If they skip the close look, they can accuse immediately.
+4. After a close look, the selection is locked for that nest. The player cannot inspect multiple eggs for free.
+5. The server judges the accusation and the existing reveal animation plays.
+
+The one-line clue appears in a small field-note panel. The player still owns the decision; a close look is useful evidence, not an answer key.
 
 ### Reveal animation (nest)
 
@@ -116,47 +123,80 @@ Initial egg: values from the trait table's `startMean` for color and speckles, `
 
 `Lay egg` posts to `/api/forge`. While waiting show the button as `Laying...` and disabled.
 
-### Result card (the one and only end screen)
+### Your Egg page
 
 Order, top to bottom:
-1. Your egg (large, hand-set at a slight tilt), with a thin straw nest ring under it.
-2. Big line (display, 24px): `Fooled 5 of 8 hosts so far` or, when fewer than 3 inspections, `Waiting for hosts to inspect your egg`.
-3. Row of 3 small stat blocks: `Caught 2 of 3`, `Streak 4`, and the title (`Cuckoo Finch`).
-4. Evolution strip (`EvolutionStrip.tsx`): a mini line chart of the catch rate across the last 8 generations (SVG, 280x70). Filled dots for real generations, hollow dots for simulated ones. Under it the generation note, 14px.
-5. Footnote, 12px: `Some forgeries are made by wild cuckoos (computer players), so there is always a nest to inspect.`
+1. The latest egg, large and slightly tilted, with its own inspection stats.
+2. Fool rate and inspection count, with a waiting state before the first inspection.
+3. A bounded history of the player's five most recent earlier eggs, each with its own fooled and inspected counts.
+4. Generation-wide investigation total, current brood progress, daily streak, Spotlight wins, and title.
+5. Two skill mastery tracks: Detective and Forger. Each shows the earned title, next milestone, sample count, and required success rate.
+6. Recent rival verdicts for the latest egg, based on actual inspections, with each familiar rival's illustrated portrait.
+
+Hall and Evolution are separate destinations in the game dock. Do not embed a leaderboard or an unbounded inspector feed in Your Egg.
 6. Two buttons: primary `Discuss your tells` (opens the post comments with `navigateTo(postUrl)`, verify the import from `@devvit/web/client`), secondary `Join r/{subreddit}` (calls `POST /api/subscribe`; shown once, hidden after a success or after 1 dismissal; store `subPrompted` in the profile hash).
 7. Poll `/api/results` every 20 seconds while visible and animate number changes with a 300 ms count-up.
 
-The result card is the only end screen. Do not show a second summary after it.
+Your Egg is a persistent destination, not an end screen. After forging, return the player to The Nest and start the next brood. Keep Hall and Evolution as separate destinations.
+
+### Rival Spotlight challenge
+
+- The first eligible nest in each generation can show a compact `TODAY'S DARE` banner with the featured rival's illustrated portrait.
+- The spotlight rotates through the six named rivals by generation. The banner names the rival whose fake is hidden in the nest, but never identifies the egg position.
+- The player uses the normal one-look investigation and must still accuse an egg.
+- A correct accusation shows `You beat {rival}'s challenge!`; an incorrect one shows `{rival} fooled you this time.`
+- Each player gets one spotlight attempt per generation. The challenge does not block the repeatable brood loop.
+- Your Egg shows the lifetime `Spotlight wins` count.
+
+### Hall page
+
+- The human Hall ranks people, not individual eggs. Aggregate all eligible eggs by author and show one row per player.
+- Keep the human Hall and named rival board separate.
+- The rival board shows each of the six familiar characters once, with a custom illustrated portrait, title, judging/forging style, total inspections, and fool rate aggregated across their four eggs.
+- Add a `Your rivalries` section only for rivals the player has actually encountered. Show encounter count, how many of their eggs the player caught, and how many fooled the player.
+- Do not label the characters as NPCs or imply they are real Reddit users.
+- When a player encounters a rival they have previously faced, the reveal says `You've faced this rival before.`
+- If there are no personal rival records yet, keep the section hidden rather than showing empty statistics.
+
+### Evolution page
+
+- Keep the page focused on how the species is changing, not a second leaderboard.
+- Show the genuine clutch from the current generation beside the genuine clutch from the previous generation. Generation 0 has no previous clutch.
+- Show the strongest actual trait changes, such as speckle count becoming more consistent or variation increasing in ring strength.
+- Keep the generation catch-rate history and the signature's plain-language evolution note.
+- The page should make it visually obvious that the eggs players forge and inspect today influence the host eggs they see in later generations.
 
 ### Loading, empty, and error states
 
 - Loading: the header plus a ghost nest (5 egg outlines in `--straw`, pulsing opacity 0.4 to 0.8 over 1.2 s). Never a spinner.
 - Error: centered text `The nest wobbled.` (display 22px), sub text `Something went wrong. Try again.` and a `Try again` button that repeats the failed call.
 - Logged out: host clutch visible and the text `Log in to play today's nest.`
-- No more nests: if `/api/round` returns 409 because the pool is exhausted, show `You have inspected every egg in this nest. Come back tomorrow.` and go to the result card.
+- Rival pool empty: the server replenishes it with fresh wild-cuckoo eggs. A temporary 503 shows a short retry message; never tell the player they are finished for the day.
 
 ## 7.4 Copy deck (exact strings)
 
 | Where | Text |
 |---|---|
 | Splash sub line | `A cuckoo hid a fake in the nest.` |
-| Splash button | `Play` / `See your egg` / `Log in to play` |
-| Judge prompt | `One of these is a cuckoo's fake. Tap it.` |
-| Nest label | `Nest {n} of 3` |
+| Splash button | `Play` / `Continue playing` / `Forge your egg` / `Log in to play` |
+| Judge prompt | `Find the egg that doesn't belong.` |
+| Nest label | `Brood {cycle} · Nest {n} of 3` |
 | Caught banner | `Caught it.` |
 | Fooled banner | `Fooled. You threw out a real egg.` |
+| Familiar rival reveal | `You've faced this rival before.` |
+| Investigation controls | `Inspect egg` / `Accuse this egg` |
 | Next button | `Next nest` / `Build your forgery` |
 | Forge intro (above reference strip) | `Now be the cuckoo. Copy the hosts' eggs.` |
 | Reference label | `The hosts' eggs today` |
 | Lay button | `Lay egg` / `Laying...` |
 | After laying (toast, 2 s) | `Your egg is in a nest.` |
+| Close-look prompt | `Choose one close look before you decide. You only get one per nest.` |
 | Archive pill tooltip | `This generation is over. Your egg will not change evolution.` |
 | Join button | `Join r/{subreddit}` |
 
 ## 7.5 Tell phrases (`copy.tellText`)
 
-Output format: `The giveaway: {fragment} than the hosts usually have.` For `null` tell: `A near perfect copy. Nothing gave it away.`
+Reveal output format: `The giveaway: {fragment} than the hosts usually have.` The one-use close-look clue is deliberately non-conclusive and compares the selected egg with the genuine host clutch. If no strong deviation exists, say `This egg's markings sit close to the host clutch. It could still be a very convincing fake.`
 
 | Trait | higher | lower |
 |---|---|---|
@@ -186,7 +226,7 @@ Output format: `The giveaway: {fragment} than the hosts usually have.` For `null
 ```ts
 EggSvg:        { egg: Egg; size: number; state?: 'idle'|'picked'|'fake'|'ejected'; label?: string; tilt?: number }
 Clutch:        { eggs: Egg[]; size?: number }
-Nest:          { roundId: string; eggs: Egg[]; locked: boolean; onPick: (i: number) => void; reveal: null | { correctIndex: number; pick: number } }
+Nest:          { roundId: string; eggs: Egg[]; referenceEggs: Egg[]; locked: boolean; onPick: (i: number) => void; reveal: null | { correctIndex: number; pick: number; caught: boolean } }
 JudgeScreen:   { onDone: () => void }
 ForgeScreen:   { clutch: Egg[]; onLaid: (r: ForgeResponse) => void }
 ScrawlPad:     { strokes: Stroke[]; onChange: (s: Stroke[]) => void; maxStrokes: number }
@@ -195,4 +235,4 @@ EvolutionStrip:{ history: HistoryItem[]; note: string }
 TellHint:      { tell: JudgeResponse['tell'] }
 ```
 
-State machine in `useGame.ts`: `loading -> (judging n=1..3) -> forging -> result`. On load, derive the starting state from `init.progress`: `judged < 3` gives judging, `judged === 3 && !forged` gives forging, `forged` gives result.
+State machine in `useGame.ts`: `loading -> (judge 1..3 in current brood) -> forge -> next brood -> repeat`. On load, derive the starting state from `init.progress.cycleJudged`: values 0..2 start judging at `nextNest`; 3 starts forging. `judged` remains a generation-wide total and `forged` means the player has laid at least one egg in the generation. After a successful forge, reset the visible brood count and return to The Nest.

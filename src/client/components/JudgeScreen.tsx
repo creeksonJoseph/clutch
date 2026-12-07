@@ -29,6 +29,7 @@ export function JudgeScreen({ onPick }: { onPick: (i: number) => void }) {
       <Nest
         roundId={round.roundId}
         eggs={round.eggs as never[]}
+        referenceEggs={[]}
         locked={locked}
         onPick={handlePick}
         reveal={reveal}

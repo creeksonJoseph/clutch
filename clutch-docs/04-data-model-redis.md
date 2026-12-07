@@ -49,10 +49,10 @@ type GenSummary = {
 
 ```ts
 type ForgeRecord = {
-  id: string;            // "h-{gen}-{uid}" for humans, "b-{gen}-{n}" for bots
+  id: string;            // first human egg: "h-{gen}-{uid}"; later eggs add a sequence suffix
   gen: number;
-  authorId: string | null;     // null for bots
-  authorName: string | null;   // null for bots, display "a wild cuckoo"
+  authorId: string | null;     // stable Reddit id for humans; rival identity for bots
+  authorName: string | null;   // human username or a named/wild rival
   isBot: boolean;
   botSkill: number | null;     // 0..1, only for bots
   egg: Egg;
@@ -61,24 +61,29 @@ type ForgeRecord = {
 };
 ```
 
-One human egg per user per generation, so the human id is deterministic: `h-{gen}-{uid}`.
+Players can lay one egg per brood. The first egg retains the legacy `h-{gen}-{uid}` ID where available; later eggs use unique sequence suffixes. Never overwrite an earlier egg or its stats.
 
 ### Per-player, per-generation
 
 | Key | Type | Value |
 |---|---|---|
-| `gen:{gen}:u:{uid}:judged` | number | how many nests this player finished (max 3) |
-| `gen:{gen}:u:{uid}:caught` | number | how many of those they caught |
-| `gen:{gen}:u:{uid}:seen` | hash | field = forge id inspected, so no repeats |
-| `gen:{gen}:u:{uid}:forgeflag` | number | atomic flag for "already forged" |
-| `gen:{gen}:u:{uid}:forgeId` | string | the id of their forged egg |
+| `gen:{gen}:u:{uid}:judged` | number | generation-wide total investigations, with no three-round cap |
+| `gen:{gen}:u:{uid}:caught` | number | generation-wide total fakes caught |
+| `gen:{gen}:u:{uid}:cycle` | number | current zero-based brood cycle |
+| `gen:{gen}:u:{uid}:cycleJudged` | number | investigations completed in the current brood, 0 to 3 |
+| `gen:{gen}:u:{uid}:seen` | hash | forgery IDs inspected by this player; retained across broods |
+| `gen:{gen}:u:{uid}:cycle:{cycle}:forgeflag` | number | atomic flag allowing one forgery in this brood |
+| `gen:{gen}:u:{uid}:forgeCount` | number | number of new eggs laid through the repeatable flow |
+| `gen:{gen}:u:{uid}:forgeIds` | hash | all owned egg IDs and their sequence order |
+| `gen:{gen}:u:{uid}:forgeId` | string | latest egg ID, retained as the compatibility pointer |
+| `gen:{gen}:u:{uid}:spotlight` | string | once-per-generation key set when the player receives the Rival Spotlight challenge |
 | `gen:{gen}:u:{uid}:open` | string | roundId of the currently open round (so refresh does not skip a nest) |
 
 ### Rounds
 
 | Key | Type | Value |
 |---|---|---|
-| `round:{roundId}` | string | JSON `{ gen, uid, forgeId, correctIndex, n }` where `n` is nest number 1 to 3 |
+| `round:{roundId}` | string | JSON `{ gen, uid, forgeId, correctIndex, n }` where `n` is nest number 1 to 3 within the current brood |
 | `round:{roundId}:answered` | number | atomic flag |
 
 Set an expiry of 3 days on both round keys right after writing them (`expire`).
@@ -94,6 +99,26 @@ Set an expiry of 3 days on both round keys right after writing them (`expire`).
 Fields: `streak`, `lastGen` (last generation completed), `days` (completed days), `judged`, `caught`, `forged`, `mineShown` (times others inspected my eggs), `mineFooled` (times my eggs fooled someone).
 
 Lifetime detection rate = `caught / judged`. Lifetime fool rate = `mineFooled / mineShown`. Use 0.5 when the denominator is 0.
+
+### Rival identities and personal encounters
+
+- Each of the six named rival personalities receives four distinct egg records per generation. All four map to the same stable personality ID in `gen:{gen}:bots`.
+- `getBotRivals` aggregates inspection stats across all eggs belonging to a personality, so each rival appears once on the separate rival board.
+- `gen:{gen}:u:{uid}:rivals` is a hash of rival personality ID to last encounter timestamp.
+- `gen:{gen}:u:{uid}:rival:{rivalId}:stats` stores that player's `encounters`, `caught`, and `fooled` counts against the rival.
+- `user:{uid}:profile.challengeWins` stores the player's lifetime successful Rival Spotlight challenges.
+- The first eligible nest of a generation is a Rival Spotlight challenge, selecting an unseen egg from `BOT_PERSONALITIES[gen % personalityCount]`. The round stores the challenge identity so refreshes preserve it. The client sees the rival name, never the forge ID or correct index.
+- The first nest of a new brood prefers an unseen egg from a rival the player has previously encountered. The reveal marks a familiar rival based on the player's actual encounter record.
+- Wild-cuckoo eggs added by pool replenishment are not falsely assigned a named personality or included in the six-character board.
+
+### Brood progression and multi-egg ownership
+
+- `judged` and `caught` remain generation-wide totals for compatibility and player history.
+- `cycleJudged` gates the three investigations in the current brood. After the third judgment, `/api/round` waits for a forgery.
+- `/api/forge` uses the current brood's atomic flag, stores a new unique egg, indexes it in `forgeIds`, updates the latest `forgeId`, and advances `cycle` while resetting `cycleJudged` to zero.
+- `getBroodState` lazily migrates old players. A legacy player who already judged three nests and laid their old single egg starts a fresh brood without losing the egg or its inspection stats.
+- `getHallOfForgers` aggregates `shown` and `caught` across every egg by author ID before applying the five-inspection threshold. Each human appears once.
+- `gen:{gen}:wildPoolCount` allocates unique IDs for extra wild-cuckoo eggs when the unseen pool runs dry.
 
 ## Reading and writing patterns
 
@@ -123,12 +148,10 @@ export async function storeForgery(rec: ForgeRecord): Promise<void>
 ```ts
 export async function pickForgery(gen: number, uid: string, nestNo: number): Promise<ForgeRecord | null>
 ```
-1. `zRange gen:{gen}:forgeries 0 29` (30 least inspected). 
-2. Load the player's `seen` hash.
-3. Filter out ids in `seen` and the player's own `h-{gen}-{uid}`.
-4. If `nestNo === 1`: from the remaining, prefer bot forgeries with the lowest `botSkill` (easy first nest). Fetch up to 10 records to compare.
-5. Otherwise: choose uniformly at random from the remaining (seeded with `Math.random()` is fine here, it is a fresh pick).
-6. If none remain, widen to `zRange 0 99`. If still none return `null` and the route returns 409 "No more nests to inspect".
+1. Read the generation forgery index and the player's `seen` hash.
+2. Exclude every previously seen ID and every record whose `authorId` matches the current player. This covers all of the player's eggs, not just the first legacy ID.
+3. If `nestNo === 1`, prefer the lowest-skill rival forgery for a gentler first nest. Later nests choose from the remaining unseen pool.
+4. If no unseen candidates remain, `replenishBotPool` creates 12 fresh wild-cuckoo eggs with unique IDs and adds them to the generation pool. The route retries selection, so a solo player never runs out of nests.
 
 ### Recording a judgment (`rounds.ts`)
 
@@ -137,7 +160,7 @@ On answer, in this order:
 2. `hIncrBy forge:{fid}:stats shown 1`; if caught `hIncrBy ... caught 1`.
 3. `zIncrBy gen:{gen}:forgeries 1 fid`.
 4. `hSet gen:{gen}:u:{uid}:seen { [fid]: "1" }`.
-5. `incrBy gen:{gen}:u:{uid}:judged 1`; if caught `incrBy ...:caught 1`.
+5. `incrBy gen:{gen}:u:{uid}:judged 1` and `incrBy gen:{gen}:u:{uid}:cycleJudged 1`; if caught `incrBy ...:caught 1`.
 6. Player profile: `hIncrBy user:{uid}:profile judged 1` (+ `caught` if caught).
 7. If the forgery has a human author: `hIncrBy user:{author}:profile mineShown 1` (+ `mineFooled` if the judge was fooled).
 8. Delete the open-round pointer: `set gen:{gen}:u:{uid}:open ""`.

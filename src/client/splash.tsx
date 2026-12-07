@@ -66,11 +66,14 @@ export const Splash = () => {
     return () => { mounted = false; };
   }, []);
 
+  const cycleJudged = init?.progress.cycleJudged ?? init?.progress.judged ?? 0;
   const buttonLabel = !init?.loggedIn
     ? 'Log in to play'
-    : init.progress.forged || init.progress.judged >= 3
-      ? 'See your egg'
-      : 'Play';
+    : cycleJudged >= 3
+      ? 'Forge your egg'
+      : init.progress.forged
+        ? 'Continue playing'
+        : 'Play';
 
   if (loading) {
     return (
@@ -105,7 +108,13 @@ export const Splash = () => {
         <Clutch eggs={init.clutch as never[]} size={32} wobble />
       </div>
       <h1 className="text-4xl font-display font-semibold text-center text-ink">Clutch</h1>
-      <p className="text-sm text-center text-ink-soft">A cuckoo hid a fake in the nest.</p>
+      <p className="text-sm text-center text-ink-soft">
+        {cycleJudged >= 3
+          ? "Your next forgery is ready. Study the hosts and fool the flock."
+          : init.progress.forged
+            ? "Your egg is out in the wild. There's another nest to investigate."
+            : "Find the egg that doesn't belong."}
+      </p>
       <div className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">
         Generation {init.gen}
       </div>

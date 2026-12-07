@@ -1,3 +1,5 @@
+import type { TraitId } from './traits';
+
 export type ErrorResponse = { status: 'error'; message: string };
 
 export type Progress = {
@@ -5,12 +7,16 @@ export type Progress = {
   caught: number;
   forged: boolean;
   nextNest: number | null;
+  cycle?: number;
+  cycleJudged?: number;
 };
 
 export type MyEgg = {
+  id?: string;
   egg: unknown;
   shown: number;
   fooled: number;
+  createdAt?: number;
 };
 
 export type HistoryItem = {
@@ -22,6 +28,8 @@ export type HistoryItem = {
 
 export type Tier = 'Hatchling' | 'Nestling' | 'Drongo' | 'Cuckoo Finch' | 'Master Mimic';
 
+export type EvolutionChange = { id: TraitId; label: string; description: string; strength: number };
+
 export type InitResponse = {
   gen: number;
   currentGen: number;
@@ -29,6 +37,8 @@ export type InitResponse = {
   loggedIn: boolean;
   username: string | null;
   clutch: unknown[];
+  previousClutch: unknown[];
+  evolutionChanges: EvolutionChange[];
   note: string;
   progress: Progress;
   myEgg: MyEgg | null;
@@ -39,10 +49,19 @@ export type InitResponse = {
   postUrl: string;
 };
 
+export type RivalSpotlightChallenge = {
+  id: 'rival-spotlight';
+  rivalId: string;
+  rivalName: string;
+  title: string;
+  prompt: string;
+};
+
 export type RoundResponse = {
   roundId: string;
   nest: number;
   eggs: unknown[];
+  challenge?: RivalSpotlightChallenge;
 };
 
 export type JudgeRequest = { roundId: string; pick: number };
@@ -51,7 +70,8 @@ export type JudgeResponse = {
   correctIndex: number;
   caught: boolean;
   tell: { trait: string; text: string } | null;
-  forger: { name: string | null; isBot: boolean };
+  forger: { name: string | null; isBot: boolean; familiar?: boolean; rivalId?: string | null };
+  challengeResult?: { success: boolean; rivalName: string };
   forgeryStats: { shown: number; caught: number };
   progress: Progress;
 };
@@ -76,13 +96,28 @@ export type BotRival = {
   id: string;
   name: string;
   title: string;
+  style: string;
   foolRate: number;
   shown: number;
   isBot: true;
 };
 
+export type PlayerRivalRecord = {
+  id: string;
+  name: string;
+  title: string;
+  style: string;
+  encounters: number;
+  caught: number;
+  fooled: number;
+  lastEncounter: number;
+};
+
+export type MasteryStats = { judged: number; caught: number; mineShown: number; mineFooled: number };
+
 export type ResultsResponse = {
   myEgg: MyEgg | null;
+  myEggs?: MyEgg[];
   progress: Progress;
   streak: number;
   tier: Tier;
@@ -90,6 +125,9 @@ export type ResultsResponse = {
   board: { name: string; foolRate: number; shown: number }[];
   botInspections?: BotInspectionSummary[];
   botBoard?: BotRival[];
+  rivalRecords?: PlayerRivalRecord[];
+  challengeWins?: number;
+  masteryStats?: MasteryStats;
 };
 
 export type ForgeRecord = {
