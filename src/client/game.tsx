@@ -12,6 +12,7 @@ import { Nest } from './components/Nest';
 import { TellHint } from './components/TellHint';
 import { ForgeScreen } from './components/ForgeScreen';
 import { ResultCard } from './components/ResultCard';
+import { CuckooMascot } from './components/CuckooMascot';
 
 export const Game = () => {
   const { screen, init, round, judgeResult, judging, pick, error, nest, startRound, judge, loadInit } = useGame();
@@ -104,8 +105,9 @@ export const Game = () => {
     <div className="height-grid flex flex-col">
       {header}
       <main className="flex-1 flex flex-col items-center justify-center p-4">
-        <p className="text-2xl font-display font-semibold text-ink text-center">
-          One of these is a cuckoo's fake. Tap it.
+        <CuckooMascot mood={judgeResult ? (caught ? 'happy' : 'thinking') : 'worried'} />
+        <p className="text-xl font-display font-semibold text-ink text-center mt-2">
+          Look closely. Which egg is fake?
         </p>
         <p className="text-sm text-ink-soft text-center">Nest {nest} of 3</p>
         {round ? (
