@@ -135,6 +135,7 @@ export const Game = () => {
           {judgeResult && <div className="flex flex-col items-center gap-2 mt-4">
             <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>{caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}</p>
             <p className="text-xs text-ink-soft">{judgeResult.forger.isBot ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}` : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}</p>
+            {judgeResult.forger.familiar && <p className="text-xs text-straw-dark">You've faced this rival before.</p>}
             <TellHint tell={judgeResult.tell} />
             {revealComplete && <button onClick={() => { setRevealComplete(false); if (nest >= 3) void loadInit(); else void startRound(); }} className="bg-ink text-paper h-10 rounded px-4 cursor-pointer">{nest >= 3 ? 'Build your forgery' : 'Next nest'}</button>}
           </div>}
