@@ -16,7 +16,7 @@ The intended experience is repeatable. Completing an introductory set of nests i
 
 ## Current implementation status
 
-The current branch includes repeatable three-nest brood cycles, one forgery per cycle, unique multi-egg storage, fresh rival-pool replenishment, named rival inspections, personal egg history, a human Hall aggregated by player, a separate rival board, and an evolution view. CI has passed for repeatable broods, the game shell, and one-look investigation. Personal rival encounters and rematches are implemented and CI-verified. Reddit playtesting is still pending. Events, mastery progression, and deeper visual-world work remain future phases.
+The current branch includes repeatable three-nest brood cycles, one forgery per cycle, unique multi-egg storage, fresh rival-pool replenishment, named rival inspections, personal egg history, a human Hall aggregated by player, a separate rival board, and an evolution view. CI has passed for repeatable broods, the game shell, and one-look investigation. Personal rival encounters and rematches are implemented and CI-verified. Reddit playtesting is still pending. The first rotating Rival Spotlight challenge is implemented and awaiting CI. Further events, mastery progression, and deeper visual-world work remain future phases.
 
 See `clutch-docs/01-game-design.md` for the product vision, `docs/REPEATABLE_GAMEPLAY_DESIGN.md` for the repeatable-loop technical design, and `docs/PLAYER_JOURNEY_IMPLEMENTATION.md` for implementation status and the phased roadmap.
 
