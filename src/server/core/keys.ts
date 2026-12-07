@@ -121,3 +121,12 @@ export function genUserForgeCountKey(gen: number, uid: string): string {
 export function genUserForgeIdsKey(gen: number, uid: string): string {
   return `gen:${gen}:u:${uid}:forgeIds`;
 }
+
+
+export function genUserRivalsKey(gen: number, uid: string): string {
+  return `gen:${gen}:u:${uid}:rivals`;
+}
+
+export function genUserRivalStatsKey(gen: number, uid: string, rivalId: string): string {
+  return `gen:${gen}:u:${uid}:rival:${rivalId}:stats`;
+}
