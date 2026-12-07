@@ -176,6 +176,58 @@ describe('forging', () => {
     expect(results.json.myEgg.id).toBe(second.json.myEgg.id);
   });
 
+  it('never shows a player their own egg or repeats a forgery in a generation', async () => {
+    const post = await openGeneration(0);
+    await playThreeNests('alice', post);
+    const laid = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
+    expect(laid.status).toBe(200);
+
+    const firstRound = await call('alice', post, 'GET', '/api/round');
+    const firstRecord = JSON.parse((await redis.get(`round:${firstRound.json.roundId}`)) ?? '{}');
+    expect(firstRecord.forgeId).not.toBe(laid.json.myEgg.id);
+
+    await call('alice', post, 'POST', '/api/judge', { roundId: firstRound.json.roundId, pick: 0 });
+    const secondRound = await call('alice', post, 'GET', '/api/round');
+    const secondRecord = JSON.parse((await redis.get(`round:${secondRound.json.roundId}`)) ?? '{}');
+    expect(secondRecord.forgeId).not.toBe(firstRecord.forgeId);
+    expect(secondRound.json.nest).toBe(2);
+  });
+
+  it('migrates a legacy completed player into a fresh brood without losing their egg', async () => {
+    const post = await openGeneration(0);
+    const legacyEgg = validEgg();
+    await redis.set('gen:0:u:alice:judged', '3');
+    await redis.set('gen:0:u:alice:caught', '2');
+    await redis.set('gen:0:u:alice:forgeId', 'h-0-alice');
+    await redis.set('forge:h-0-alice', JSON.stringify({
+      id: 'h-0-alice',
+      gen: 0,
+      authorId: 'alice',
+      authorName: 'alice',
+      isBot: false,
+      botSkill: null,
+      egg: legacyEgg,
+      createdAt: Date.now(),
+      lateArchive: false,
+    }));
+    await redis.hSet('forge:h-0-alice:stats', { shown: '2', caught: '1' });
+
+    const init = await call('alice', post, 'GET', '/api/init');
+    expect(init.json.progress).toMatchObject({
+      judged: 3,
+      caught: 2,
+      forged: true,
+      cycle: 1,
+      cycleJudged: 0,
+      nextNest: 1,
+    });
+    expect(init.json.myEgg).not.toBeNull();
+
+    const nextRound = await call('alice', post, 'GET', '/api/round');
+    expect(nextRound.status).toBe(200);
+    expect(nextRound.json.nest).toBe(1);
+  });
+
   it('replenishes rival eggs after a player has seen the original pool', async () => {
     const post = await openGeneration(0);
     await redis.hSet('gen:0:u:alice:seen', Object.fromEntries(
