@@ -181,7 +181,7 @@ The original M0-M9 checklist describes the initial daily-game implementation. It
 | G5 | First rotating challenge/event | Implemented: Rival Spotlight rotates the named rival each generation, selects one of their unseen eggs as the fake, reveals only the rival identity, and records a successful catch. One attempt per player per generation. Typecheck, lint, tests, and build passed. |
 | G6 | Living evolution | Current and previous genuine clutches are shown side by side, with the strongest actual trait changes explained. Future nests continue to use the evolved host signature. Typecheck, lint, tests, and build passed. |
 | G7 | Skill mastery | Detective and Forger tracks now use lifetime judgments, catches, inspections, and fooled counts to award titles with clear next milestones. Typecheck, lint, tests, and build passed. |
-| G8 | Visual identity and polish | Cohesive nest environment, expressive characters, tactile egg interactions, subtle motion, responsive layouts, and accessibility review. |
+| G8 | Visual identity and polish | Six custom SVG rival portraits are now integrated into personal rivalries, the rival board, spotlight challenge, and verdict reveals. CI pending; complete final responsive/accessibility review and Reddit playtest. |
 
 ### G1 implementation checkpoint
 
