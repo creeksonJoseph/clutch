@@ -63,7 +63,6 @@ export async function getHallOfForgers(gen: number): Promise<HallOfForger[]> {
     )
     .slice(0, 5);
 }
-}
 
 export async function getBotRivals(gen: number): Promise<BotRival[]> {
   const botsMap = await redis.hGetAll(genBotsKey(gen));
