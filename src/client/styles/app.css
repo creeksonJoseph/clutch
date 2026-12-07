@@ -169,3 +169,17 @@ html, body, #root {
   .nest-egg-button[aria-pressed="true"] .nest-egg-visual,
   .nest-egg-button:not(:disabled):active .nest-egg-visual { transform: none; filter: none; }
 }
+
+/* Quiet UI: let layout, type and game artwork create hierarchy. */
+.journey-nav { padding:0; border:0; border-radius:0; background:transparent; }
+.game-dock { gap:8px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.game-dock-item { border-radius:0; color:var(--ink-soft); }
+.game-dock-item.active { background:transparent; color:var(--rust); }
+.game-dock-item.active .game-dock-icon { transform:translateY(-1px); }
+.game-generation, .archive-pill { padding:0; border:0; border-radius:0; background:transparent; }
+.nest-stage { border:0; border-radius:0; }
+.nest-inspection-panel { padding:10px 0 0; border:0; border-radius:0; background:transparent; }
+.nest-inspect-button, .nest-accuse-button { border-radius:3px; }
+.spotlight-banner { justify-content:flex-start; padding:8px 0 8px 12px; border:0; border-left:2px solid var(--straw-dark); border-radius:0; background:transparent; }
+.reference-nest { padding:8px 0 10px; border:0; border-radius:0; background:transparent; }
+.cuckoo-speech { padding:4px 0; border:0; border-radius:0; background:transparent; }
