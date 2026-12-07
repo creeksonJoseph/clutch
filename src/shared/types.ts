@@ -26,6 +26,8 @@ export type HistoryItem = {
 
 export type Tier = 'Hatchling' | 'Nestling' | 'Drongo' | 'Cuckoo Finch' | 'Master Mimic';
 
+export type EvolutionChange = { id: string; label: string; description: string; strength: number };
+
 export type InitResponse = {
   gen: number;
   currentGen: number;
@@ -33,6 +35,8 @@ export type InitResponse = {
   loggedIn: boolean;
   username: string | null;
   clutch: unknown[];
+  previousClutch: unknown[];
+  evolutionChanges: EvolutionChange[];
   note: string;
   progress: Progress;
   myEgg: MyEgg | null;
