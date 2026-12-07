@@ -1,5 +1,5 @@
 import { redis } from './redisClient';
-import type { BotRival, ForgeRecord } from '../../shared/types';
+import type { BotRival, ForgeRecord, PlayerRivalRecord } from '../../shared/types';
 import { BOT_PERSONALITY_BY_ID } from '../../shared/bots';
 import {
   forgeKey,
@@ -8,6 +8,8 @@ import {
   genForgeriesKey,
   genHumansKey,
   genUserSeenKey,
+  genUserRivalsKey,
+  genUserRivalStatsKey,
 } from './keys';
 
 export async function storeForgery(rec: ForgeRecord): Promise<void> {
