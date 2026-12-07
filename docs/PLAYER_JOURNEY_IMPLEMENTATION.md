@@ -41,7 +41,7 @@ Gameplay G2 code and automated CI are complete: the game now uses a compact cust
 
 Gameplay G3 code and CI are complete: each nest offers one close-look clue, compares the selected egg with the genuine host clutch, and still requires the player to accuse an egg. The clue is tested for strong deviations, matching eggs, and hue wrap-around.
 
-The existing named rivals, automated inspections, human Hall, separate rival board, and generation evolution are foundations. Rich rival histories, rematches, events, mastery achievements, investigation tools, and deeper environmental animation have not yet been implemented.
+Gameplay G4 code and CI are complete: each named rival has four distinct eggs per generation, the game records player-specific encounters, the next brood can bring back a familiar rival with a fresh egg, and the Hall shows actual caught/fooled rivalry records. Reddit playtesting is still required. Events, mastery achievements, deeper evolution gameplay, and expanded visual-world polish remain future work.
 
 ## Agreed gameplay direction
 
