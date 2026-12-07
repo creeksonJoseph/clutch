@@ -323,7 +323,7 @@ api.get('/round', async (c) => {
             rivalId: spotlightRival.id,
             rivalName: spotlightRival.name,
             title: 'Rival Spotlight',
-            prompt: `${spotlightRival.name}'s egg is in this nest. Find it.`,
+            prompt: `${spotlightRival.name}'s fake is in this nest. Catch it.`,
           };
         }
       }
