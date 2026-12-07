@@ -25,31 +25,61 @@ function useCommunityData() {
 
 export function HallOfForgers() {
   const { data, error } = useCommunityData();
+  const rivals = data?.botBoard ?? [];
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-5">
       <div>
         <h2 className="text-2xl font-display font-semibold text-ink">Hall of Forgers</h2>
         <p className="text-sm text-ink-soft">The most convincing eggs in this generation.</p>
       </div>
+
       {error && <p className="text-sm text-rust" role="alert">The Hall couldn't load. Try again in a moment.</p>}
       {!data && !error && <p className="text-sm text-ink-soft">Loading the Hall...</p>}
-      {data && data.board.length === 0 && (
-        <p className="text-sm text-ink-soft">No forgers have qualified yet. Make an egg that fools the flock.</p>
+
+      {data && (
+        <section className="flex flex-col gap-3" aria-labelledby="human-forgers-heading">
+          <div>
+            <h3 id="human-forgers-heading" className="text-lg font-display font-semibold text-ink">Top forgers</h3>
+            <p className="text-xs text-ink-soft">Players ranked by fool rate after at least five inspections.</p>
+          </div>
+          {data.board.length === 0 && (
+            <p className="text-sm text-ink-soft">No forgers have qualified yet. Make an egg that fools the flock.</p>
+          )}
+          {data.board.length > 0 && (
+            <ol className="flex flex-col gap-3">
+              {data.board.map((forger, index) => (
+                <li key={`${forger.name}-${index}`} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
+                  <div>
+                    <p className="font-semibold text-ink">{index + 1}. {forger.name}</p>
+                    <p className="text-xs text-ink-soft">{forger.shown} inspections</p>
+                  </div>
+                  <p className="font-display text-xl text-ink">{Math.round(forger.foolRate * 100)}%</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       )}
-      {data && data.board.length > 0 && (
-        <ol className="flex flex-col gap-3">
-          {data.board.map((forger, index) => (
-            <li key={`${forger.name}-${index}`} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
-              <div>
-                <p className="font-semibold text-ink">{index + 1}. {forger.name}</p>
-                <p className="text-xs text-ink-soft">{forger.shown} inspections</p>
-              </div>
-              <p className="font-display text-xl text-ink">{Math.round(forger.foolRate * 100)}%</p>
-            </li>
-          ))}
-        </ol>
+
+      {data && rivals.length > 0 && (
+        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="rivals-heading">
+          <div>
+            <h3 id="rivals-heading" className="text-lg font-display font-semibold text-ink">Rivals</h3>
+            <p className="text-xs text-ink-soft">Familiar faces competing to make the most convincing eggs.</p>
+          </div>
+          <ol className="flex flex-col gap-3">
+            {rivals.map((rival, index) => (
+              <li key={rival.id} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
+                <div>
+                  <p className="font-semibold text-ink">{index + 1}. {rival.name}</p>
+                  <p className="text-xs text-ink-soft">{rival.shown} {rival.shown === 1 ? 'inspection' : 'inspections'}</p>
+                </div>
+                <p className="text-sm font-semibold text-ink">{rival.shown ? `${Math.round(rival.foolRate * 100)}% fooled` : 'Awaiting reviews'}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
-      <p className="text-xs text-ink-soft">Rankings use inspected human forgeries that meet the minimum inspection threshold.</p>
     </section>
   );
 }
@@ -57,31 +87,29 @@ export function HallOfForgers() {
 type EvolutionPageProps = { history: HistoryItem[]; note: string };
 
 export function EvolutionPage({ history, note }: EvolutionPageProps) {
-  const { data } = useCommunityData();
+  const { data, error } = useCommunityData();
   return (
     <section className="flex flex-col gap-4">
       <div>
         <h2 className="text-2xl font-display font-semibold text-ink">Species evolution</h2>
         <p className="text-sm text-ink-soft">Every generation changes what makes an egg convincing.</p>
       </div>
-      <EvolutionStrip history={history} note={note} />
+      {history.length > 0
+        ? <EvolutionStrip history={history} note={note} />
+        : <p className="text-sm text-ink-soft">Generation history will appear as the species adapts.</p>}
+      {error && <p className="text-sm text-rust" role="alert">Generation details couldn't load. Try again in a moment.</p>}
       {data?.generation && (
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.forgeries}</p><p className="text-xs text-ink-soft">Forgeries</p></div>
-          <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.judgments}</p><p className="text-xs text-ink-soft">Inspections</p></div>
-          <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{Math.round(data.generation.catchRate * 100)}%</p><p className="text-xs text-ink-soft">Caught</p></div>
-        </div>
-      )}
-      {data?.botBoard && data.botBoard.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h3 className="text-lg font-display font-semibold">Your rivals</h3>
-          {data.botBoard.map((rival, index) => (
-            <div key={rival.id} className="flex items-center justify-between border-b border-straw py-2 text-sm">
-              <span>{index + 1}. {rival.name}</span>
-              <span className="text-ink-soft">{rival.shown ? `${Math.round(rival.foolRate * 100)}% fooled` : 'Awaiting inspections'}</span>
-            </div>
-          ))}
-        </div>
+        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="generation-stats-heading">
+          <div>
+            <h3 id="generation-stats-heading" className="text-lg font-display font-semibold text-ink">This generation</h3>
+            <p className="text-xs text-ink-soft">A snapshot of how the flock is doing.</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.forgeries}</p><p className="text-xs text-ink-soft">Forgeries</p></div>
+            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{data.generation.judgments}</p><p className="text-xs text-ink-soft">Inspections</p></div>
+            <div className="rounded bg-paper-2 p-3"><p className="text-xl font-semibold">{Math.round(data.generation.catchRate * 100)}%</p><p className="text-xs text-ink-soft">Caught</p></div>
+          </div>
+        </section>
       )}
     </section>
   );
