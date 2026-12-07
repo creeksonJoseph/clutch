@@ -1,124 +1,58 @@
-# Clutch — Implementation Progress
+# Clutch implementation progress
 
-## Context
+Last reconciled: 2026-12-07
 
-Building "Clutch", a daily Reddit game on Devvit Web (React 19, Vite, Hono, TypeScript, Redis). Full spec is in `clutch-docs/01`–`08`. Rulebook: `clutch-docs/CLAUDE.md`. Hackathon: Reddit Game of the Day, Nov 11 – Dec 8 2026. Do NOT run `npx devvit publish`.
+## Working rules
 
-## Ground rules (from CLAUDE.md)
+- Work in T1-T14 order. Do not claim a task complete until its implementation and quality gate pass.
+- After each task, run the repository's actual quality scripts and commit the task separately.
+- No em dashes in UI, comments, docs, or commit messages.
+- No localStorage or sessionStorage. Redis collections use indexed hashes or sorted sets, never key scans.
+- Seeded RNG for shared logic and evolution. Math.random only for fresh round seeds and simulation sampling where specified.
+- Verify exact Devvit API declarations in node_modules before adding calls.
+- Never run npm run dev, devvit playtest, devvit upload, npm run deploy, or devvit publish in this workflow.
 
-- No em dashes anywhere (UI, docs, comments, commit messages). Use hyphens or commas.
-- No `localStorage`/`sessionStorage`; all state in Redis.
-- Redis: strings, numbers (`incrBy`), hashes, sorted sets only. No sets/lists, no key scanning.
-- Seeded RNG (`mulberry32`) for shared code and evolution. `Math.random()` only for fresh round seeds.
-- TypeScript strict, no `any`, named exports, functions under ~60 lines.
-- No third-party network calls from client. Fonts via `@fontsource`.
-- Every screen must fit the viewport with no scrolling (360×640 minimum).
-- Minimum tap target 44×44 px. Text contrast ≥ 4.5:1. Respect `prefers-reduced-motion`.
-- `devvit.json` name is already `clutch-nest-game` — keep it.
+## Repository baseline
 
-## Current state
+- Main head at handoff: d350df7 (Kilo handoff commit).
+- Package scripts: npm run test:types, npm run lint, npm run test, npm run build.
+- CI for main head d350df7 passed all four checks: workflow 47773066424.
+- Full game implementation and T1-T8 phase commits are present on main. Manual Reddit-app and viewport acceptance checks are not implied by CI.
 
-- `devvit.json` exists with name `clutch-nest-game` but is missing the `scheduler` block and has wrong menu items (has "Example form", missing "run a simulated season").
-- `src/client/`: `game.html`, `game.tsx`, `splash.html`, `splash.tsx`, `global.ts`, `index.css`, `hooks/useCounter.ts`, `module.d.ts`
-- `src/server/`: `index.ts`, `routes/api.ts`, `routes/forms.ts`, `routes/menu.ts`, `routes/triggers.ts`, `core/post.ts`
-- `src/shared/`: `api.ts` only
-- No `tests/` directory. No `src/server/core/{keys,generation,forgeries,rounds,profile,evolution,bots,simulate}.ts`. No `src/shared/{constants,rng,traits,genome,signature,copy,types}.ts`. No client components (`EggSvg`, `Nest`, `Clutch`, `JudgeScreen`, `ForgeScreen`, `ScrawlPad`, `ResultCard`, `TellHint`, `EvolutionStrip`).
+## T1-T14 status
 
-## Milestones (from clutch-docs/08-build-plan.md)
+| Task | Status | Notes |
+|---|---|---|
+| T1 | Implemented | ScrawlPad and ForgeScreen integration are present in the pushed implementation. |
+| T2 | Implemented | Init returns the four-egg host clutch. |
+| T3 | Implemented | Post generation binding is present. |
+| T4 | Implemented | Daily cycle uses an idempotency marker. |
+| T5 | Implemented | Simulated season implementation is present. |
+| T6 | Implemented | Judge reveal polish and reduced-motion behavior are present. |
+| T7 | Implemented | Result card polling, counters, subscribe flow, and archive indicator are present. |
+| T8 | Implemented | EvolutionStrip is present. |
+| T9 | PR #14, CI green | Main already had /api/init, four host eggs, wobble, copy, generation pill, button states, and correct HTML titles. The interrupted Kilo run had not completed its gate and left loading/error states incomplete. PR #14 adds the ghost-nest loading state and retryable error state. CI workflow 47775077091 passed type-check, lint, unit tests, and build. Manual inline viewport checks remain. |
+| T10 | PR #13, CI green | Hall of Forgers implementation is in PR #13. CI workflow 47774479043 passed type-check, lint, unit tests, and build. |
+| T11 | Pending | Sticky comment API must be verified against the installed Devvit type declarations before implementation. |
+| T12 | Pending | User flair API must be verified against the installed Devvit type declarations before implementation. |
+| T13 | Pending | Add the remaining server/core behavior tests, including evolution, bots, simulation, routes, and idempotency coverage. |
+| T14 | Pending | Remove the unused server/core/evolution.ts stub, audit unused constants and console logging, and run the final em-dash and quality-gate checks. |
 
-| # | Milestone | Status |
-|---|-----------|--------|
-| M0 | Scaffold | pending |
-| M1 | Shared core (rng, constants, traits, genome, signature, copy, types) | pending |
-| M2 | Egg renderer and gallery (EggSvg, Clutch) | pending |
-| M3 | Server data layer (keys, generation, forgeries, rounds, profile, evolution, bots) | pending |
-| M4 | Judge flow end to end (/api/init, /api/round, /api/judge, Nest, JudgeScreen, TellHint, useGame, api.ts) | pending |
-| M5 | Forge flow (/api/forge, ForgeScreen, ScrawlPad, sliders, tabs) | pending |
-| M6 | Result card, streaks, titles (/api/results, ResultCard, /api/subscribe, polling) | pending |
-| M7 | Daily cycle, evolution, simulation (runDailyCycle, closeGeneration, post.ts, internal routes, menu items, install trigger, simulate, EvolutionStrip) | pending |
-| M8 | Splash, polish, accessibility (splash screen, loading/error/empty states, archive mode, viewport checks) | pending |
-| M9 | Deploy and submit (npm run deploy, install to subreddit, simulated season, demo post, Devpost submission) | pending |
+## Open verification
 
-## devvit.json changes needed (before M0 acceptance)
+- T9 still needs manual rendering checks at 360x640, 412x915, and 1024x768, plus an inline-feed check.
+- T10 leaderboard should be exercised with at least six human inspections to verify qualification and ranking.
+- T11 and T12 cannot safely be implemented from this GitHub-only environment because the installed node_modules declarations are not exposed here. Do not guess API names or signatures.
+- Keep PRs #13 and #14 separate until reviewed. Do not merge or push directly to main as part of these task branches.
 
-Add to existing `devvit.json`:
-1. `scheduler` block with `daily-cycle` task at cron `1 0 * * *` → `/internal/scheduler/daily-cycle`
-2. Replace menu items with Clutch spec: "Clutch: post today's nest" → `/internal/menu/post-create`, "Clutch: run a simulated season" → `/internal/menu/fast-forward`
-3. Keep name `clutch-nest-game`, keep existing `dir`/`entry` values
+## Final gate
 
-## Quality gate (after every milestone)
-
+Run in order using package.json scripts:
+```bash
+npm run test:types
+npm run lint
+npm run test
+npm run build
 ```
-npm run type-check   # tsc --build
-npm run lint         # eslint 'src/**/*.{ts,tsx}'
-npm run test         # vitest run
-npm run build        # vite build
-```
 
-All four must pass with zero errors.
-
-## Implementation plan (for execution-capable agent)
-
-### M0: Scaffold
-1. Read template `package.json` scripts, `devvit.json`, `src/client`, `src/server`, `src/shared`. Record real script names in `docs/DECISIONS.md`.
-2. Remove template demo code (counter example) but keep working wiring (Hono app, `/api/init` pattern, menu, trigger, entrypoints).
-3. Create folder tree from `docs/02-architecture.md` (empty files with one-line exports so they compile).
-4. Install: `npm i @fontsource/fraunces @fontsource/dm-sans` and `npm i -D vitest`. Add `test` script (`vitest run`).
-5. Write `tokens.css` from `docs/07-ui-spec.md` and import it.
-6. Update `devvit.json` per `docs/02-architecture.md` (scheduler block, corrected menu items).
-7. Create `docs/DECISIONS.md`.
-Acceptance: quality gate passes; `npm run dev` playtest shows splash with `Clutch` in Fraunces on paper background, expanded view opens.
-
-### M1: Shared core
-Implement `src/shared/`: `rng.ts`, `constants.ts`, `traits.ts`, `genome.ts`, `signature.ts`, `copy.ts`, `types.ts`.
-Tests: all six from `docs/03`, plus `copy.tellText` tests (all 20 trait/direction combos, non-empty, no em dashes).
-Acceptance: `npm run test` green; `computeRef` under 100 ms.
-
-### M2: Egg renderer and gallery
-Implement `EggSvg.tsx` and `Clutch.tsx` per `docs/03` §3.7.
-Add dev-only `?gallery` route in `game.tsx` showing 12 host eggs, 12 bot forgeries at skill 0.9, 12 at skill 0.2.
-Acceptance: host eggs look like a family; skill 0.2 clearly off; skill 0.9 hard to tell apart. Remove/hide gallery before M9.
-
-### M3: Server data layer
-Implement `src/server/core/`: `keys.ts`, `generation.ts`, `forgeries.ts`, `rounds.ts`, `profile.ts`, `evolution.ts`, `bots.ts`, plus `redisClient.ts` re-export for mocking.
-Create `tests/fakeRedis.ts` (in-memory, same method names/async signatures). Mock `@devvit/web/server` in tests.
-Tests: `getOrCreateSignature(0)` and `(3)`; `seedBots` idempotent under `Promise.all`; `pickForgery` excludes seen/own; double-answer returns 409; `completeDay` streak rules; evolution tests from `docs/06`.
-Acceptance: all green; scripted session for 5 fake users ends with consistent counters.
-
-### M4: Judge flow end to end
-Implement routes `GET /api/init`, `GET /api/round`, `POST /api/judge`. Client: `api.ts`, `useGame.ts`, `Nest.tsx`, `JudgeScreen.tsx`, `TellHint.tsx`, reveal animations per `docs/07`. Stub forge/result screens.
-Acceptance: post opens → splash → Play opens game; nest 1 within 1s; picking reveals correctly; 3 nests complete; refresh mid-nest returns same nest; double-tap doesn't double-count; two tabs answering same round → second gets error; network tab never contains `correctIndex` before judge response; first nest is easy for new account.
-
-### M5: Forge flow
-Implement `POST /api/forge`, `ForgeScreen.tsx`, `ScrawlPad.tsx`, sliders, tabs per `docs/07`.
-Acceptance: fits 360×640 without scrolling; finger drawing works on phone without scrolling page; laying egg twice → 409; forging before 3 nests → 409; invalid eggs (NaN, 9 strokes) rejected with 400.
-
-### M6: Result card, streaks, titles
-Implement `GET /api/results`, `ResultCard.tsx`, `POST /api/subscribe` (`reddit.subscribeToCurrentSubreddit()`), comments button via `navigateTo`, 20s polling with count-up animation.
-Acceptance: opening post after finishing goes to result card; two accounts update each other's egg stats; streak: day N → day N+1 = streak 2; skip day → streak 1.
-
-### M7: Daily cycle, evolution, simulation
-Implement `runDailyCycle`, `closeGeneration`, `post.ts`, three internal routes, both menu items, install trigger, `simulate.ts`, `EvolutionStrip.tsx`.
-Acceptance: mod menu "run a simulated season" creates 5 past generations with catch rates 0.25–0.85 and a post whose note describes an evolution step; `InitResponse.history` returns 5 items with `simulated: true`; daily cycle twice → no duplicate bots/signatures; post creation works with stickied comment (or skipped silently); scheduler cron registered.
-
-### M8: Splash, polish, accessibility
-Splash per `docs/07`; loading/error/empty states; archive mode (old posts playable, Archive pill, no streak change, `lateArchive` forgeries); accessibility checklist; onboarding check (fresh user starts in 10s); viewport checks 360×640, 412×915, 768×1024, 1280×720; remove gallery route and `console.log` noise.
-Acceptance: complete manual run on phone in official Reddit app and desktop, with second account on other device.
-
-### M9: Deploy and submit
-`npm run deploy` (private upload, NOT publish). Create/use public subreddit. `npx devvit install <SubredditName>`. Run "Clutch: run a simulated season" menu item. Approve mod queue posts. Pin demo post with how-to comment. Verify from non-moderator account on mobile. Find app listing URL. Submit Devpost with app listing link + demo post link. Submit ≥6 hours before deadline.
-
-## Risks
-
-- `devvit.json` menu/scheduler changes require `npm run deploy` to register; test in playtest subreddit first.
-- Devvit API method names may differ from docs — verify against `node_modules/@devvit/*` type definitions before use (per CLAUDE.md).
-- Archive mode must not update streaks or influence evolution (`lateArchive` flag).
-- Bots must fill the gap so the game works solo for judges.
-
-## Open questions
-
-- None. All specs are in `clutch-docs/`. Proceed M0 → M9 in order.
-
-## How to use progress.md
-
-Check off each milestone as its acceptance checks pass. Record decisions in `docs/DECISIONS.md` (one line: date, decision, reason). After each milestone, run the quality gate, fix failures, then commit: `git add -A && git commit -m "M<n>: <short summary>"`.
+Never run playtest, upload, deploy, or publish under the current slow-network constraint.
