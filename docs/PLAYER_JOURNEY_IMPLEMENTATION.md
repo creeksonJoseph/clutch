@@ -44,7 +44,7 @@ Gameplay G1-G7 code and automated CI are complete:
 - Side-by-side previous/current genuine clutches and explanations of actual trait changes.
 - Lifetime Detective and Forger mastery tracks with skill-based titles and clear next milestones.
 
-G8 adds custom illustrated rival portraits to the Hall, personal rivalry records, Rival Spotlight banner, verdict reveal, and Your Egg rival-verdict history. Egg selection also has tactile hover/selected feedback with reduced-motion support. Its CI run is pending. Reddit playtesting is still required; no live Reddit playtest has been claimed.
+G8 adds custom illustrated rival portraits to the Hall, personal rivalry records, Rival Spotlight banner, verdict reveal, and Your Egg rival-verdict history. Egg selection also has tactile hover/selected feedback with reduced-motion support. Typecheck, lint, tests, and build passed. Reddit playtesting is still required; no live Reddit playtest has been claimed.
 
 ## Agreed gameplay direction
 
@@ -81,7 +81,7 @@ Implemented event: Rival Spotlight, rotating the featured rival by generation. F
 - [x] Gameplay Phase 5 (G5): Rival Spotlight challenge rotates by generation, selects a real hidden-rival egg, allows one attempt, reports the outcome, and tracks wins. Tests and CI passed.
 - [x] Gameplay Phase 6 (G6): Show previous and current genuine clutches side by side, explain the strongest trait changes, and keep future nests tied to the evolved signature. Tests and CI passed.
 - [x] Gameplay Phase 7 (G7): Lifetime Detective and Forger mastery tracks with earned titles, clear next milestones, and accuracy requirements. Tests and CI passed.
-- [ ] Gameplay Phase 8 (G8): Custom illustrated portraits for all six rivals are integrated into the Hall, challenge, and reveal. CI pending; complete final responsive/accessibility review and Reddit playtest.
+- [x] Gameplay Phase 8 (G8) implementation: custom illustrated portraits for all six rivals appear in the Hall, personal rivalry records, challenge, reveal, and egg-verdict history. Egg selection has tactile feedback with reduced-motion support. CI passed; Reddit playtest remains pending.
 
 ## CI log
 
@@ -99,6 +99,7 @@ Implemented event: Rival Spotlight, rotating the featured rival by generation. F
 | Gameplay G5 Rival Spotlight challenge | `ea75fa2` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47930970089) |
 | Gameplay G6 visible species evolution | `3042bcd` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47931985020) |
 | Gameplay G7 skill mastery | `177e7e4` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47932435980) |
+| Gameplay G8 rival portraits and tactile egg interaction | `2f2e058` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47933382666) |
 
 The earlier lint failures came from a synchronous state update inside a React effect in `game.tsx`. The final implementation derives the initial destination from completion state and keeps user navigation explicit.
 
