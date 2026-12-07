@@ -30,7 +30,8 @@ html, body, #root {
   min-height: 36px;
   padding: 5px 2px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
@@ -40,8 +41,8 @@ html, body, #root {
 }
 
 .journey-nav-item.active {
-  background: var(--ink);
-  color: var(--paper);
+  border-bottom-color: var(--rust);
+  color: var(--ink);
 }
 
 @keyframes shake-egg {
