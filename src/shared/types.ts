@@ -113,6 +113,8 @@ export type PlayerRivalRecord = {
   lastEncounter: number;
 };
 
+export type MasteryStats = { judged: number; caught: number; mineShown: number; mineFooled: number };
+
 export type ResultsResponse = {
   myEgg: MyEgg | null;
   myEggs?: MyEgg[];
@@ -125,6 +127,7 @@ export type ResultsResponse = {
   botBoard?: BotRival[];
   rivalRecords?: PlayerRivalRecord[];
   challengeWins?: number;
+  masteryStats?: MasteryStats;
 };
 
 export type ForgeRecord = {
