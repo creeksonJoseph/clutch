@@ -49,7 +49,7 @@ export function ResultCard({ init }: ResultCardProps) {
   const foolLine =
     shown >= 1
       ? `Fooled ${fooled} of ${shown} ${shown === 1 ? 'inspector' : 'inspectors'} so far`
-      : 'Bot inspectors are on their way to check your egg...';
+      : 'Your egg is waiting for its first inspection.';
 
   const handleDiscuss = useCallback(() => {
     void navigateTo(postUrl);
@@ -97,9 +97,9 @@ export function ResultCard({ init }: ResultCardProps) {
       <EvolutionStrip history={init.history} note={init.note} />
 
       {data.botInspections && data.botInspections.length > 0 && (
-        <section aria-labelledby="bot-inspections" className="flex flex-col gap-2">
-          <h2 id="bot-inspections" className="text-lg font-display font-semibold text-ink">
-            Who inspected your egg (NPCs)
+        <section aria-labelledby="rival-inspections" className="flex flex-col gap-2">
+          <h2 id="rival-inspections" className="text-lg font-display font-semibold text-ink">
+            Who inspected your egg?
           </h2>
           <ul className="flex flex-col gap-1.5">
             {data.botInspections.map((entry) => (
@@ -107,12 +107,7 @@ export function ResultCard({ init }: ResultCardProps) {
                 key={entry.botId}
                 className="flex items-center justify-between gap-2 text-sm text-ink"
               >
-                <span>
-                  {entry.botName}{' '}
-                  <span className="text-[10px] text-straw-dark border border-straw-dark px-1.5 py-0.5 rounded">
-                    NPC
-                  </span>
-                </span>
+                <span className="font-semibold">{entry.botName}</span>
                 <span className={entry.caught ? 'text-rust font-medium' : 'text-moss font-medium'}>
                   {entry.caught ? 'Spotted it' : 'Fooled!'}
                 </span>
@@ -128,7 +123,7 @@ export function ResultCard({ init }: ResultCardProps) {
         </h2>
         {data.board.length === 0 ? (
           <p className="text-sm text-ink-soft">
-            No human eggs have been inspected 5 times yet. Yours could be first.
+            No eggs have been inspected 5 times yet. Yours could be first.
           </p>
         ) : (
           <ol className="flex flex-col gap-2">
@@ -148,9 +143,9 @@ export function ResultCard({ init }: ResultCardProps) {
       </section>
 
       {data.botBoard && data.botBoard.length > 0 && (
-        <section aria-labelledby="bot-rivals" className="flex flex-col gap-2">
-          <h2 id="bot-rivals" className="text-lg font-display font-semibold text-ink">
-            Bot Rivals (NPCs)
+        <section aria-labelledby="rivals" className="flex flex-col gap-2">
+          <h2 id="rivals" className="text-lg font-display font-semibold text-ink">
+            Rivals
           </h2>
           <ol className="flex flex-col gap-1.5">
             {data.botBoard.map((bot, index) => (
@@ -172,10 +167,6 @@ export function ResultCard({ init }: ResultCardProps) {
           </ol>
         </section>
       )}
-
-      <p className="text-xs text-ink-soft text-center">
-        Some forgeries are made by wild cuckoos (computer players), so there is always a nest to inspect.
-      </p>
 
       {confirmed && (
         <p className="text-sm text-moss text-center">Joined r/{subreddit}</p>
