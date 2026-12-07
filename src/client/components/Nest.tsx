@@ -195,7 +195,7 @@ export function Nest({
         <div className="nest-inspection-actions">
           {!inspectionUsed && (
             <button type="button" onClick={inspectSelectedEgg} className="nest-inspect-button">
-              🔎 Inspect egg
+              Inspect egg
             </button>
           )}
           <button type="button" onClick={accuseSelectedEgg} className="nest-accuse-button">
