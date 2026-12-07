@@ -135,7 +135,7 @@ describe('bot ecosystem acceptance criteria', () => {
     await seedBots(0, storeForgery);
 
     const peckStatsBefore = await redis.hGetAll(botStatsKey('bot-prof-peck'));
-    expect(parseInt(peckStatsBefore.forged ?? '0', 10)).toBe(1);
+    expect(parseInt(peckStatsBefore.forged ?? '0', 10)).toBe(4);
 
     const { sig, forgeId } = await setupSoloPlayerWithForgedEgg('alice');
     await processBotInspectionsForForge(forgeId, 0, sig, Date.now() + 1_000_000);
@@ -152,6 +152,7 @@ describe('bot ecosystem acceptance criteria', () => {
 
     // Give a bot forgery 10 inspections
     await redis.hSet(forgeStatsKey('b-0-0'), { shown: '10', caught: '1' });
+    await redis.hSet(forgeStatsKey('b-0-6'), { shown: '5', caught: '1' });
 
     const humanBoard = await getHallOfForgers(0);
     expect(humanBoard).toHaveLength(0);
@@ -159,7 +160,7 @@ describe('bot ecosystem acceptance criteria', () => {
     const botBoard = await getBotRivals(0);
     expect(botBoard.length).toBe(6);
     expect(botBoard.every((b) => b.isBot === true)).toBe(true);
-    expect(botBoard.some((b) => b.name === 'Professor Peck' && b.shown === 10)).toBe(true);
+    expect(botBoard.some((b) => b.name === 'Professor Peck' && b.shown === 15)).toBe(true);
   });
 
   it('8. progression and streaks follow rules without farming from bot inspections', async () => {
