@@ -23,6 +23,7 @@ import { mulberry32, hashString } from '../../shared/rng';
 import { extractTraits, zScore, TRAITS, type TraitId } from '../../shared/traits';
 import { tellText, computeTier } from '../../shared/copy';
 import { BOT_PERSONALITIES, BOT_PERSONALITY_BY_ID } from '../../shared/bots';
+import { compareSignatures } from '../../shared/evolution';
 import {
   botStatsKey,
   userProfileKey,
@@ -150,6 +151,9 @@ api.get('/init', async (c) => {
 
     const sig = await getOrCreateSignature(gen);
     const clutch = hostClutch(sig);
+    const previousSig = gen > 0 ? await getOrCreateSignature(gen - 1) : null;
+    const previousClutch = previousSig ? hostClutch(previousSig) : [];
+    const evolutionChanges = previousSig ? compareSignatures(previousSig, sig) : [];
 
     const loggedIn = !!userId;
     let progress: Progress = { judged: 0, caught: 0, forged: false, nextNest: 1, cycle: 0, cycleJudged: 0 };
@@ -231,6 +235,8 @@ api.get('/init', async (c) => {
       loggedIn,
       username: loggedIn ? (await reddit.getCurrentUsername()) ?? null : null,
       clutch,
+      previousClutch,
+      evolutionChanges,
       note: sig.note,
       progress,
       myEgg,
