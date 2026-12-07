@@ -158,13 +158,14 @@ html, body, #root {
 }
 
 
-.nest-egg-button { border-radius: 50%; transition: transform 150ms ease, filter 150ms ease; }
-.nest-egg-button:not(:disabled):hover { transform: translateY(-3px) scale(1.035); filter: drop-shadow(0 5px 3px rgba(49, 39, 28, 0.18)); }
-.nest-egg-button[aria-pressed="true"] { transform: translateY(-3px) scale(1.045); filter: drop-shadow(0 4px 3px rgba(49, 39, 28, 0.2)); }
-.nest-egg-button:not(:disabled):active { transform: translateY(0) scale(0.98); }
+.nest-egg-button { border-radius: 50%; }
+.nest-egg-visual { display: block; border-radius: 50%; transition: transform 150ms ease, filter 150ms ease; }
+.nest-egg-button:not(:disabled):hover .nest-egg-visual { transform: translateY(-3px) scale(1.035); filter: drop-shadow(0 5px 3px rgba(49, 39, 28, 0.18)); }
+.nest-egg-button[aria-pressed="true"] .nest-egg-visual { transform: translateY(-3px) scale(1.045); filter: drop-shadow(0 4px 3px rgba(49, 39, 28, 0.2)); }
+.nest-egg-button:not(:disabled):active .nest-egg-visual { transform: translateY(0) scale(0.98); }
 @media (prefers-reduced-motion: reduce) {
-  .nest-egg-button { transition: none; }
-  .nest-egg-button:not(:disabled):hover,
-  .nest-egg-button[aria-pressed="true"],
-  .nest-egg-button:not(:disabled):active { transform: none; filter: none; }
+  .nest-egg-visual { transition: none; }
+  .nest-egg-button:not(:disabled):hover .nest-egg-visual,
+  .nest-egg-button[aria-pressed="true"] .nest-egg-visual,
+  .nest-egg-button:not(:disabled):active .nest-egg-visual { transform: none; filter: none; }
 }
