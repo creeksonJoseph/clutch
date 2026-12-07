@@ -125,3 +125,19 @@ html, body, #root {
   .game-dock-item { min-height: 44px; font-size: 9px; }
   .nest-stage { min-height: 278px !important; }
 }
+
+
+.nest-inspection-panel { display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid rgba(91, 69, 40, 0.24); border-radius: 14px; background: rgba(232, 220, 195, 0.88); animation: fade-in 180ms ease-out; }
+.nest-inspection-copy { display: flex; flex-direction: column; gap: 4px; }
+.nest-inspection-label { color: var(--straw-dark); font-size: 9px; font-weight: 700; letter-spacing: 0.12em; }
+.nest-inspection-copy p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.4; }
+.nest-inspection-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.nest-inspect-button, .nest-accuse-button { min-height: 38px; padding: 0 12px; border-radius: 9px; font: 600 12px var(--font-ui); cursor: pointer; }
+.nest-inspect-button { border: 1px solid rgba(91, 69, 40, 0.32); background: var(--paper); color: var(--ink); }
+.nest-accuse-button { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); }
+.nest-inspect-button:focus-visible, .nest-accuse-button:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+.nest-inspect-button:active, .nest-accuse-button:active { transform: translateY(1px); }
+@media (max-width: 360px) {
+  .nest-inspection-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .nest-inspect-button, .nest-accuse-button { padding: 0 6px; font-size: 11px; }
+}
