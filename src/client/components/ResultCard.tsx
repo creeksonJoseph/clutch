@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { navigateTo } from '@devvit/web/client';
-import type { ResultsResponse } from '../../shared/types';
+import type { InitResponse, ResultsResponse } from '../../shared/types';
 import { useCounter } from '../hooks/useCounter';
 import { api } from '../api';
-import type { InitResponse } from '../../shared/types';
 import { EggSvg } from './EggSvg';
+import { EvolutionStrip } from './EvolutionStrip';
 
 type ResultCardProps = {
   init: InitResponse;
@@ -92,10 +92,7 @@ export function ResultCard({ init }: ResultCardProps) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="text-xs text-straw-dark text-center">Generation note</div>
-        <p className="text-sm text-ink-soft text-center">{init.note}</p>
-      </div>
+      <EvolutionStrip history={init.history} note={init.note} />
 
       <p className="text-xs text-ink-soft text-center">
         Some forgeries are made by wild cuckoos (computer players), so there is always a nest to inspect.

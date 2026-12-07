@@ -10,3 +10,4 @@
 2026-12-06: Simulated season catch rates over 5 generations were 0.41-0.58, inside the required 0.25-0.85 range; no bot-number tuning needed. Reason: verified against fake Redis.
 2026-12-06: Judge reveal uses phased CSS animations (shake, crack, chick pop, egg eject) keyed off a reveal phase state, respects prefers-reduced-motion with 150ms fades, uses a seeded straw-stroke nest, and lays out on a 100dvh grid. Reason: T6 polish per docs/07.
 2026-12-06: ResultCard polls /api/results every 20s while visible, animates shown/fooled with useCounter, shows Join r/{subreddit} from init, discusses via navigateTo(postUrl), and hides the Join button after a successful subscribe (subPrompted). Reason: T7 result card.
+2026-12-06: EvolutionStrip draws an SVG line chart of catch rate over the last 8 generations (filled dots real, hollow dots simulated, bot season label) with the generation note under it, rendered on the result card. Reason: T8.
