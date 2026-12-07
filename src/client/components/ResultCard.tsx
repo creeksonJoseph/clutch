@@ -1,18 +1,61 @@
 import { useCallback, useEffect, useState } from 'react';
 import { navigateTo } from '@devvit/web/client';
 import type { InitResponse, ResultsResponse } from '../../shared/types';
+import { getDetectiveMastery, getForgerMastery } from '../../shared/mastery';
 import { useCounter } from '../hooks/useCounter';
 import { api } from '../api';
 import { EggSvg } from './EggSvg';
 
 type ResultCardProps = { init: InitResponse };
 
+function MasteryCard({
+  label,
+  progress,
+  metric,
+  successLabel,
+}: {
+  label: string;
+  progress: ReturnType<typeof getDetectiveMastery>;
+  metric: string;
+  successLabel: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-straw bg-paper-2 p-3">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{label}</p>
+      <strong className="font-display text-base text-ink">{progress.currentTitle}</strong>
+      {progress.next ? (
+        <>
+          <p className="text-xs text-ink-soft">Next: {progress.next.title}</p>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-straw"
+            role="progressbar"
+            aria-label={`${label} milestone progress`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress.countProgress * 100)}
+          >
+            <div className="h-full rounded-full bg-moss transition-all" style={{ width: `${progress.countProgress * 100}%` }} />
+          </div>
+          <p className="text-xs text-ink">{progress.count} / {progress.next.count} {metric}</p>
+          <p className="text-[11px] text-ink-soft">{Math.round(progress.rate * 100)}% {successLabel} · need {Math.round(progress.next.successRate * 100)}%</p>
+        </>
+      ) : (
+        <p className="text-xs text-moss">Every mastery title earned.</p>
+      )}
+    </div>
+  );
+}
+
 export function ResultCard({ init }: ResultCardProps) {
   const { myEgg: initMyEgg, progress: initProgress, streak: initStreak, tier: initTier, subreddit, postUrl } = init;
   const [data, setData] = useState<ResultsResponse>({
     myEgg: initMyEgg, myEggs: initMyEgg ? [initMyEgg] : [], progress: initProgress, streak: initStreak, tier: initTier,
     generation: { forgeries: 0, judgments: 0, catchRate: 0 }, board: [], botInspections: [], botBoard: [], challengeWins: 0,
+    masteryStats: { judged: 0, caught: 0, mineShown: 0, mineFooled: 0 },
   });
+  const masteryStats = data.masteryStats ?? { judged: 0, caught: 0, mineShown: 0, mineFooled: 0 };
+  const detectiveMastery = getDetectiveMastery(masteryStats.judged, masteryStats.caught);
+  const forgerMastery = getForgerMastery(masteryStats.mineShown, masteryStats.mineFooled);
   const [subPrompted, setSubPrompted] = useState(false);
   const [joining, setJoining] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -76,6 +119,17 @@ export function ResultCard({ init }: ResultCardProps) {
           </ul>
         </section>
       )}
+
+      <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="mastery-heading">
+        <div>
+          <h3 id="mastery-heading" className="text-lg font-display font-semibold text-ink">Mastery</h3>
+          <p className="text-xs text-ink-soft">Earn titles by catching real fakes and fooling real inspectors.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <MasteryCard label="Detective" progress={detectiveMastery} metric="investigations" successLabel="caught" />
+          <MasteryCard label="Forger" progress={forgerMastery} metric="inspections" successLabel="fooled" />
+        </div>
+      </section>
 
       {data.myEggs && data.myEggs.length > 1 && (
         <section className="flex flex-col gap-2 border-t border-straw pt-3" aria-labelledby="egg-history-heading">
