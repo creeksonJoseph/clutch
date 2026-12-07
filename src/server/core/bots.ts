@@ -150,19 +150,16 @@ export async function seedBots(
   ) as Signature;
 
   for (let i = 0; i < 24; i++) {
-    const personality = BOT_PERSONALITIES[i];
-    const skill = personality
-      ? personality.forgeSkill
-      : Math.min(Math.max(skillMean + (i / 23 - 0.5) * 0.6, 0.05), 0.95);
+    const personality = BOT_PERSONALITIES[i % BOT_PERSONALITIES.length]!;
+    const variant = Math.floor(i / BOT_PERSONALITIES.length);
+    const skill = Math.min(Math.max(personality.forgeSkill + (variant - 1.5) * 0.04, 0.05), 0.95);
     const rec = botForgery(sig, skill, hashString(`bot:${gen}:${i}`));
     rec.id = `b-${gen}-${i}`;
-    rec.authorId = personality ? personality.id : `bot-wild-${i}`;
-    rec.authorName = personality ? personality.name : `Wild Cuckoo #${i - BOT_PERSONALITIES.length + 1}`;
+    rec.authorId = personality.id;
+    rec.authorName = personality.name;
     await storeForgery(rec);
-    if (personality) {
-      await redis.hSet(genBotsKey(gen), { [rec.id]: personality.id });
-      await redis.hIncrBy(botStatsKey(personality.id), 'forged', 1);
-    }
+    await redis.hSet(genBotsKey(gen), { [rec.id]: personality.id });
+    await redis.hIncrBy(botStatsKey(personality.id), 'forged', 1);
   }
 }
 
