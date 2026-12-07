@@ -72,7 +72,7 @@ export const Game = () => {
     content = (
       <section className="flex flex-col items-center text-center gap-3 py-8">
         <h2 className="text-2xl font-display font-semibold">Today's nests are complete.</h2>
-        <p className="text-sm text-ink-soft">Your egg is out in the wild. Check its inspections, explore the Hall, or see how the species is changing.</p>
+        <p className="text-sm text-ink-soft">You've investigated all three nests and laid your egg. You can follow its inspections or explore how the flock is changing.</p>
         <button onClick={() => setDestination('egg')} className="h-10 rounded bg-ink px-4 text-paper text-sm font-semibold">See your egg</button>
       </section>
     );

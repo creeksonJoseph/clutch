@@ -10,7 +10,7 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 - Commit each phase separately and verify GitHub Actions as work continues.
 - Do not merge or deploy without approval.
 
-## Phases
+## Previous player-journey phases
 - [x] Phase 0: Baseline inspection, existing CI confirmed, implementation branch and draft PR created.
 - [x] Phase 1: Clear investigation instruction, nest presentation, animated cuckoo mascot and answer feedback.
 - [x] Phase 2: Prominent genuine reference nest and clearer forgery editor.
@@ -19,20 +19,18 @@ Base: `main` at `33b99991b6197968e9f92924a4f73942f9e1aa6e`
 - [x] Phase 5: Plain-language evolution presentation using the existing generation signature/evolution system.
 - [x] Phase 6: Connected player journey, splash copy, responsive scrolling/chart layout and final verification.
 
+## Information architecture and results phases
+- [x] IA Phase 0: Audit existing navigation, daily completion rules, result data, Hall ranking data, and evolution presentation.
+- [x] IA Phase 1: Clarify completed-day and pre-forgery splash states. Do not imply a completed player can replay the same daily nests.
+- [ ] IA Phase 2: Separate personal egg performance from daily investigation progress and clarify the limited rival-verdict feed.
+- [ ] IA Phase 3: Make the Hall a dedicated community destination with its own human rankings and a separate rivals section.
+- [ ] IA Phase 4: Keep Evolution focused on generation changes, not rival rankings.
+- [ ] IA Phase 5: Final responsive review, documentation, and CI verification.
+
 ## CI log
 | Checkpoint | Commit | GitHub Actions |
 |---|---|---|
-| Baseline | `0bf9850` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47855541071) |
-| Phase 1 | `d93317c` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47855829114) |
-| Phase 2 | `61c8804` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47856093215) |
-| Phase 3 | `2e63bc5` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47856267436) |
-| Phase 4/5 | `f9802ff` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47856530723) |
-| Final player journey | `e51ff37` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47856992196) |
-
-## Final verification
-- Typecheck: passed
-- Lint: passed
-- Unit tests: passed
-- Build: passed
+| Previous final player journey | `a1c387b` | [Passed](https://github.com/creeksonJoseph/clutch/actions/runs/47857413277) |
+| IA Phase 1 | Pending | Pending |
 
 The implementation remains in draft PR #19. It has not been merged or deployed.

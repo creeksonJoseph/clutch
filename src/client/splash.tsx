@@ -68,9 +68,11 @@ export const Splash = () => {
 
   const buttonLabel = !init?.loggedIn
     ? 'Log in to play'
-    : init.progress.forged || init.progress.judged >= 3
+    : init.progress.forged
       ? 'See your egg'
-      : 'Play';
+      : init.progress.judged >= 3
+        ? 'Create your egg'
+        : 'Play';
 
   if (loading) {
     return (
@@ -105,7 +107,13 @@ export const Splash = () => {
         <Clutch eggs={init.clutch as never[]} size={32} wobble />
       </div>
       <h1 className="text-4xl font-display font-semibold text-center text-ink">Clutch</h1>
-      <p className="text-sm text-center text-ink-soft">Find the egg that doesn't belong.</p>
+      <p className="text-sm text-center text-ink-soft">
+        {init.progress.forged
+          ? "Your egg is out in the wild. See how it's doing."
+          : init.progress.judged >= 3
+            ? "You found today's fakes. Now create an egg of your own."
+            : "Find the egg that doesn't belong."}
+      </p>
       <div className="text-[10px] text-straw-dark border border-straw-dark px-2 py-0.5 rounded">
         Generation {init.gen}
       </div>
