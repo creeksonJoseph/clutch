@@ -116,7 +116,7 @@ Player-to-player rematches and head-to-head histories are later work. Do not imp
 
 ## G3 investigation addition
 
-The client now offers one close look per nest. It compares a selected egg's strongest trait deviation against the four genuine host eggs and returns a non-conclusive clue. The player then chooses whether to accuse that egg. This is intentionally limited to one clue so inspection remains a deduction task rather than a checklist. Automated tests cover strong deviations, matching eggs, and hue wrap-around. CI is pending for this addition.
+The client now offers one close look per nest. It compares a selected egg's strongest trait deviation against the four genuine host eggs and returns a non-conclusive clue. The player then chooses whether to accuse that egg. This is intentionally limited to one clue so inspection remains a deduction task rather than a checklist. Automated tests cover strong deviations, matching eggs, and hue wrap-around. Typecheck, lint, tests, and build passed on the G3 checkpoint.
 
 ## Explicitly deferred
 
