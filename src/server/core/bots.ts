@@ -144,7 +144,7 @@ export async function seedBots(
     prevCatchRate = summary.catchRate ?? 0.5;
   }
 
-  const skillMean = Math.min(Math.max(0.5 + (prevCatchRate - 0.5), 0.25), 0.85);
+  const difficultyShift = (prevCatchRate - 0.5) * 0.12;
   const sig = JSON.parse(
     (await redis.get(`gen:${gen}:sig`)) ?? '{}'
   ) as Signature;
@@ -152,7 +152,7 @@ export async function seedBots(
   for (let i = 0; i < 24; i++) {
     const personality = BOT_PERSONALITIES[i % BOT_PERSONALITIES.length]!;
     const variant = Math.floor(i / BOT_PERSONALITIES.length);
-    const skill = Math.min(Math.max(personality.forgeSkill + (variant - 1.5) * 0.04, 0.05), 0.95);
+    const skill = Math.min(Math.max(personality.forgeSkill + (variant - 1.5) * 0.04 + difficultyShift, 0.05), 0.95);
     const rec = botForgery(sig, skill, hashString(`bot:${gen}:${i}`));
     rec.id = `b-${gen}-${i}`;
     rec.authorId = personality.id;
