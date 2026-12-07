@@ -40,11 +40,11 @@ Import these in both `splash.tsx` and `game.tsx`.
 
 ## 7.2 Layout rules
 
-- Root: `height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-width: 520px; margin: 0 auto; padding: 10px 14px calc(8px + env(safe-area-inset-bottom));`. The main play area scrolls independently when necessary; the game dock stays visible.
+- Root: `height: 100dvh; min-width: 0; display: grid;`. On narrow screens, use a centered `max-width: 520px` shell with header, independently scrolling main area, and bottom dock. At `min-width: 760px`, remove the width cap and use a two-column layout: header across the top, vertical game navigation on the left, and a padded independently scrolling content area on the right. Reserve scrollbar space and keep content clear of the scrollbar with right padding. The game dock stays visible.
 - Egg sizes are never hard-coded. Use `clamp(56px, 18vw, 96px)` for nest eggs, bounded further by height: `min(that, 11dvh)`.
 - Tap targets at least 44x44 px.
 - Header (row 1): left `Clutch` wordmark (display font, 20px), right a small pill: `Gen 14` (and `Archive` pill in `--straw-dark` outline when `archive`).
-- Footer (row 3): a compact four-item game dock with custom SVG icons for Nest, Your Egg, Hall, and Evolution. The active destination uses an ink background. Keep labels visible and understandable.
+- Navigation: four destinations with custom SVG icons for Nest, Your Egg, Hall, and Evolution. On phones, use a compact bottom dock with labels. On desktop, use a vertical left-side navigation with horizontal icon-and-label items and a restrained active indicator. Keep labels visible and understandable.
 
 ## 7.3 Screens
 
