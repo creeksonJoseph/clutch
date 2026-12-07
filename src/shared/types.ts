@@ -70,7 +70,7 @@ export type JudgeResponse = {
   correctIndex: number;
   caught: boolean;
   tell: { trait: string; text: string } | null;
-  forger: { name: string | null; isBot: boolean; familiar?: boolean };
+  forger: { name: string | null; isBot: boolean; familiar?: boolean; rivalId?: string | null };
   challengeResult?: { success: boolean; rivalName: string };
   forgeryStats: { shown: number; caught: number };
   progress: Progress;
