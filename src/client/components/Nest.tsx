@@ -172,6 +172,7 @@ export function Nest({
               transition: 'transform 500ms ease',
             }}
           >
+            <span className="nest-egg-visual">
             <EggSvg
               egg={egg}
               size={96}
@@ -182,6 +183,7 @@ export function Nest({
               showChick={showChick}
               shaking={phase === 'shaking' && isPicked}
             />
+            </span>
           </button>
         );
       })}
