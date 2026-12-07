@@ -162,6 +162,7 @@ describe('forging', () => {
     await playThreeNests('alice', post);
     const first = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
     expect(first.status).toBe(200);
+    const firstDailyProfile = await redis.hGetAll('user:alice:profile');
 
     const earlyForge = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
     expect(earlyForge.status).toBe(409);
@@ -170,6 +171,9 @@ describe('forging', () => {
     const second = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
     expect(second.status).toBe(200);
     expect(second.json.myEgg.id).not.toBe(first.json.myEgg.id);
+    const secondDailyProfile = await redis.hGetAll('user:alice:profile');
+    expect(secondDailyProfile.days).toBe(firstDailyProfile.days);
+    expect(secondDailyProfile.streak).toBe(firstDailyProfile.streak);
 
     const results = await call('alice', post, 'GET', '/api/results');
     expect(results.json.myEggs).toHaveLength(2);
