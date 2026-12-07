@@ -121,12 +121,15 @@ export function ResultCard({ init }: ResultCardProps) {
       )}
 
       <section aria-labelledby="hall-of-forgers" className="flex flex-col gap-2">
-        <h2 id="hall-of-forgers" className="text-lg font-display font-semibold text-ink">
-          Hall of Forgers
-        </h2>
+        <div>
+          <h2 id="hall-of-forgers" className="text-lg font-display font-semibold text-ink">
+            Hall of Forgers
+          </h2>
+          <p className="text-xs text-ink-soft">Who makes the best fakes?</p>
+        </div>
         {data.board.length === 0 ? (
           <p className="text-sm text-ink-soft">
-            No eggs have been inspected 5 times yet. Yours could be first.
+            No forgers have made the Hall yet. Yours could be first.
           </p>
         ) : (
           <ol className="flex flex-col gap-2">
