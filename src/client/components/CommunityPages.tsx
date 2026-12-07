@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { ResultsResponse, HistoryItem } from '../../shared/types';
+import type { ResultsResponse, HistoryItem, EvolutionChange } from '../../shared/types';
+import { EggSvg } from './EggSvg';
 import { api } from '../api';
 import { EvolutionStrip } from './EvolutionStrip';
 
@@ -106,16 +107,54 @@ export function HallOfForgers() {
   );
 }
 
-type EvolutionPageProps = { history: HistoryItem[]; note: string };
+type EvolutionPageProps = {
+  history: HistoryItem[];
+  note: string;
+  generation: number;
+  currentClutch: unknown[];
+  previousClutch: unknown[];
+  changes: EvolutionChange[];
+};
 
-export function EvolutionPage({ history, note }: EvolutionPageProps) {
+export function EvolutionPage({ history, note, generation, currentClutch, previousClutch, changes }: EvolutionPageProps) {
   const { data, error } = useCommunityData();
   return (
     <section className="flex flex-col gap-4">
       <div>
         <h2 className="text-2xl font-display font-semibold text-ink">Species evolution</h2>
-        <p className="text-sm text-ink-soft">Every generation changes what makes an egg convincing.</p>
+        <p className="text-sm text-ink-soft">The flock changes in response to the eggs that fool or evade it.</p>
       </div>
+
+      <section className="flex flex-col gap-3" aria-labelledby="clutch-comparison-heading">
+        <div>
+          <h3 id="clutch-comparison-heading" className="text-lg font-display font-semibold text-ink">The changing clutch</h3>
+          <p className="text-xs text-ink-soft">Genuine host eggs from each generation.</p>
+        </div>
+        <div className={previousClutch.length > 0 ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'}>
+          {previousClutch.length > 0 && (
+            <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
+              <p className="text-xs font-semibold text-ink-soft">Generation {generation - 1}</p>
+              <div className="grid grid-cols-2 gap-1 justify-items-center">
+                {previousClutch.map((egg, index) => <EggSvg key={index} egg={egg as never} size={54} label={`Previous host egg ${index + 1}`} />)}
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col gap-2 rounded border border-straw bg-paper-2 p-2">
+            <p className="text-xs font-semibold text-ink">Generation {generation}</p>
+            <div className="grid grid-cols-2 gap-1 justify-items-center">
+              {currentClutch.map((egg, index) => <EggSvg key={index} egg={egg as never} size={54} label={`Current host egg ${index + 1}`} />)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2 border-t border-straw pt-4" aria-labelledby="adaptations-heading">
+        <h3 id="adaptations-heading" className="text-lg font-display font-semibold text-ink">What changed</h3>
+        {changes.length > 0
+          ? <ul className="flex flex-col gap-2">{changes.map((change) => <li key={change.id} className="flex gap-2 text-sm text-ink"><span className="text-moss" aria-hidden="true">↗</span><span>{change.description}</span></li>)}</ul>
+          : <p className="text-sm text-ink-soft">The species is holding close to its previous pattern. More generations will reveal new adaptations.</p>}
+      </section>
+
       {history.length > 0
         ? <EvolutionStrip history={history} note={note} />
         : <p className="text-sm text-ink-soft">Generation history will appear as the species adapts.</p>}
