@@ -50,7 +50,7 @@ export function HallOfForgers() {
           {data.board.length > 0 && (
             <ol className="flex flex-col gap-3">
               {data.board.map((forger, index) => (
-                <li key={`${forger.name}-${index}`} className="flex items-center justify-between gap-3 border-b border-straw pb-3">
+                <li key={`${forger.name}-${index}`} className="flex items-center justify-between gap-3 pb-1">
                   <div>
                     <p className="font-semibold text-ink">{index + 1}. {forger.name}</p>
                     <p className="text-xs text-ink-soft">{forger.shown} inspections</p>
@@ -64,7 +64,7 @@ export function HallOfForgers() {
       )}
 
       {data && (data.rivalRecords?.length ?? 0) > 0 && (
-        <section className="flex flex-col gap-3 border-t border-straw pt-4" aria-labelledby="your-rivalries-heading">
+        <section className="flex flex-col gap-3 pt-1" aria-labelledby="your-rivalries-heading">
           <div>
             <h3 id="your-rivalries-heading" className="text-lg font-display font-semibold text-ink">Your rivalries</h3>
             <p className="text-xs text-ink-soft">Rivals you've actually faced. Fresh eggs from familiar rivals can find their way back to your nest.</p>
