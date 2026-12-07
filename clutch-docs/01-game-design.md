@@ -95,7 +95,10 @@ Do not add fake memories, fake social proof, or claims that a character is a hum
 Potential systems, to be designed and balanced before implementation:
 
 ### Daily challenges and community events
-Examples include Perfect Imitation (find an almost flawless forgery), Brood Panic (identify multiple suspicious eggs), Blind Inspection (one clue type is hidden), The Old Nest (investigate a previous generation's eggs), and Cuckoo Invasion (a wave of difficult forgeries).
+
+Implemented first event: **Rival Spotlight**. The first eligible nest in each generation features one rotating named rival's fake. The player knows whose fake is hidden but must still find the egg. A successful catch records a Spotlight win. Each player gets one attempt per generation, independent of the repeatable brood loop.
+
+Future event concepts include Perfect Imitation (find an almost flawless forgery), Brood Panic (identify multiple suspicious eggs), Blind Inspection (one clue type is hidden), The Old Nest (investigate a previous generation's eggs), and Cuckoo Invasion (a wave of difficult forgeries).
 
 Events should change the play experience, not merely award a badge for opening the app.
 
