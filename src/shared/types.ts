@@ -156,4 +156,4 @@ export type GenSummary = {
   simulated: boolean;
 };
 export type ForgeProbeRequest = { egg: unknown };
-export type ForgeProbeResponse = { warmth: 0 | 1 | 2 | 3 | 4; probesLeft: number };
+export type ForgeProbeResponse = { warmth: 0 | 1 | 2 | 3 | 4; probesLeft: number; hint: string };
