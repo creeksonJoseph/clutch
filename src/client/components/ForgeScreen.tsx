@@ -54,6 +54,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
   const [probing, setProbing] = useState(false);
   const [probesLeft, setProbesLeft] = useState(12);
   const [warmth, setWarmth] = useState<number | null>(null);
+  const [probeHint, setProbeHint] = useState<string | null>(null);
   const [forgeError, setForgeError] = useState<string | null>(null);
   const [laidResult, setLaidResult] = useState<Awaited<ReturnType<typeof api.forge>> | null>(null);
   const [inspectionIndex, setInspectionIndex] = useState(0);
@@ -75,6 +76,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
     setParams(next);
     setEgg(buildEgg(next, next.speckleSeed));
     setWarmth(null);
+    setProbeHint(null);
   };
 
   const checkWithHosts = async () => {
@@ -83,6 +85,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
     try {
       const result = await api.probe({ egg });
       setWarmth(result.warmth);
+      setProbeHint(result.hint);
       setProbesLeft(result.probesLeft);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'The hosts are busy';
@@ -171,7 +174,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
         ))}
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <button
           onClick={checkWithHosts}
           disabled={probing || probesLeft <= 0}
@@ -179,14 +182,23 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
         >
           {probing ? 'Checking...' : `Check with the hosts (${probesLeft} left)`}
         </button>
-        <div className="grid grid-cols-5 gap-1" role="meter" aria-label="Host warmth" aria-valuemin={0} aria-valuemax={4} aria-valuenow={warmth ?? 0}>
-          {WARMTH_LABELS.map((label, index) => (
-            <div key={label} className="text-center">
-              <div className={warmth !== null && index <= warmth ? 'h-1.5 bg-rust' : 'h-1.5 bg-straw'} />
-              <span className="text-[9px] text-ink-soft">{label}</span>
+        {warmth !== null && (
+          <div className="flex flex-col gap-1" aria-live="polite">
+            <div className="flex items-baseline justify-between gap-2">
+              <strong className="text-sm text-ink">{WARMTH_LABELS[warmth]}</strong>
+              <span className="text-[10px] text-ink-soft">Host family similarity</span>
             </div>
-          ))}
-        </div>
+            <div className="grid grid-cols-5 gap-1" role="meter" aria-label="Host warmth" aria-valuemin={0} aria-valuemax={4} aria-valuenow={warmth}>
+              {WARMTH_LABELS.map((label, index) => (
+                <div key={label} className="text-center">
+                  <div className={index <= warmth ? 'h-1.5 bg-rust' : 'h-1.5 bg-straw'} />
+                  <span className="text-[9px] text-ink-soft">{label}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-ink-soft">{probeHint}</p>
+          </div>
+        )}
       </div>
 
       {forgeError && <p className="text-xs text-rust" role="alert">{forgeError}</p>}
