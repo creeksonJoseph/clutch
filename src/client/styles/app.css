@@ -174,7 +174,16 @@ html, body, #root {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  grid-template-areas:
+    "header"
+    "main"
+    "nav";
+  grid-template-columns: minmax(0, 1fr);
 }
+
+.game-topbar { grid-area: header; }
+.game-dock { grid-area: nav; }
+.game-main { grid-area: main; }
 
 .game-main {
   min-width: 0;
