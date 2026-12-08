@@ -192,7 +192,6 @@ export async function getPreviousGenerationChampion(
     const fooled = Math.max(0, shown - caught);
     return { egg: record.egg, fooled, shown, foolRate: fooled / shown, gen };
   }));
-  return candidates
-    .filter((candidate): candidate is PreviousGenerationChampion => candidate !== null)
-    .sort((a, b) => b.foolRate - a.foolRate || b.shown - a.shown)[0] ?? null;
+  const validCandidates = candidates.filter((candidate) => candidate !== null);
+  return validCandidates.sort((a, b) => b.foolRate - a.foolRate || b.shown - a.shown)[0] ?? null;
 }
