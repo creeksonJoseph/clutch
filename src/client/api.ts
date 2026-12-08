@@ -6,6 +6,8 @@ import type {
   ForgeRequest,
   ForgeResponse,
   ResultsResponse,
+  ForgeProbeRequest,
+  ForgeProbeResponse,
 } from '../shared/types';
 
 async function request<T>(path: string, opts?: RequestInit): Promise<T> {
@@ -30,6 +32,11 @@ export const api = {
     }),
   forge: (body: ForgeRequest) =>
     request<ForgeResponse>('/api/forge', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  probe: (body: ForgeProbeRequest) =>
+    request<ForgeProbeResponse>('/api/forge/probe', {
       method: 'POST',
       body: JSON.stringify(body),
     }),

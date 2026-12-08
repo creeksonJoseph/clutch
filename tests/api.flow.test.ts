@@ -423,3 +423,41 @@ describe('two players', () => {
     expect(mine.json.myEgg).not.toBeNull();
   });
 });
+
+
+describe('forgery probes', () => {
+  it('returns only a warmth score and remaining probes', async () => {
+    const post = await openGeneration(0);
+    const result = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(result.status).toBe(200);
+    expect(result.json.warmth).toBeGreaterThanOrEqual(0);
+    expect(result.json.warmth).toBeLessThanOrEqual(4);
+    expect(result.json.probesLeft).toBe(11);
+    expect(Object.keys(result.json).sort()).toEqual(['probesLeft', 'warmth']);
+    expect(JSON.stringify(result.json)).not.toMatch(/baseHue|speckle|scrawl|trait/i);
+  });
+
+  it('limits probes to twelve per user and generation', async () => {
+    const post = await openGeneration(0);
+    for (let i = 0; i < 12; i++) {
+      const result = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+      expect(result.status).toBe(200);
+      expect(result.json.probesLeft).toBe(11 - i);
+    }
+    const exhausted = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(exhausted.status).toBe(429);
+    expect(exhausted.json).toEqual({ warmth: 0, probesLeft: 0 });
+
+    const otherPlayer = await call('bob', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(otherPlayer.status).toBe(200);
+    expect(otherPlayer.json.probesLeft).toBe(11);
+  });
+
+  it('rejects malformed probe eggs without consuming a probe', async () => {
+    const post = await openGeneration(0);
+    expect((await call('alice', post, 'POST', '/api/forge/probe', { egg: { baseHue: 'x' } })).status).toBe(400);
+    const valid = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(valid.status).toBe(200);
+    expect(valid.json.probesLeft).toBe(11);
+  });
+});

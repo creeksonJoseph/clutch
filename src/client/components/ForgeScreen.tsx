@@ -1,49 +1,89 @@
 import { useState } from 'react';
 import { showToast } from '@devvit/web/client';
-import type { Egg } from '../../shared/genome';
+import type { EggParams, Egg } from '../../shared/genome';
+import { buildEgg } from '../../shared/genome';
 import { api } from '../api';
 import { EggSvg } from './EggSvg';
 import { Clutch } from './Clutch';
-import { ScrawlPad } from './ScrawlPad';
 
 type ForgeScreenProps = {
   clutch: Egg[];
   onLaid: (r: { streak: number; tier: string }) => void;
 };
 
-const TABS = [
-  { id: 'color', label: 'Color' },
-  { id: 'speckles', label: 'Speckles' },
-  { id: 'ring', label: 'Ring' },
-  { id: 'scrawl', label: 'Scrawl' },
+const INITIAL_PARAMS: EggParams = {
+  baseHue: 180,
+  baseSat: 50,
+  baseLight: 50,
+  speckleDensity: 30,
+  speckleSize: 5.5,
+  speckleDark: 50,
+  speckleSeed: 1,
+  ringStrength: 50,
+  scrawlCount: 2,
+  scrawlLength: 0.49,
+  scrawlWobble: 0.5,
+};
+
+const SLIDERS: {
+  id: Exclude<keyof EggParams, 'speckleSeed'>;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+}[] = [
+  { id: 'baseHue', label: 'Color', min: 0, max: 360, step: 1 },
+  { id: 'baseSat', label: 'Richness', min: 0, max: 100, step: 1 },
+  { id: 'baseLight', label: 'Brightness', min: 0, max: 100, step: 1 },
+  { id: 'speckleDensity', label: 'Speckle count', min: 0, max: 60, step: 1 },
+  { id: 'speckleSize', label: 'Speckle size', min: 1, max: 10, step: 0.1 },
+  { id: 'speckleDark', label: 'Speckle darkness', min: 0, max: 100, step: 1 },
+  { id: 'ringStrength', label: 'Ring strength', min: 0, max: 100, step: 1 },
+  { id: 'scrawlCount', label: 'Scrawl count', min: 0, max: 4, step: 1 },
+  { id: 'scrawlLength', label: 'Scrawl length', min: 0.08, max: 0.9, step: 0.01 },
+  { id: 'scrawlWobble', label: 'Scrawl wobble', min: 0, max: 1, step: 0.01 },
 ];
 
+const WARMTH_LABELS = ['Cold', 'Cool', 'Warm', 'Hot', 'On the nose'];
+
 export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
-  const [tab, setTab] = useState('color');
-  const [egg, setEgg] = useState<Egg>({
-    baseHue: 38,
-    baseSat: 45,
-    baseLight: 70,
-    speckleDensity: 26,
-    speckleSize: 3.5,
-    speckleDark: 55,
-    speckleSeed: 1,
-    ringStrength: 0,
-    scrawls: [],
-  });
-  const [strokes, setStrokes] = useState<[number, number][][]>([]);
+  const [params, setParams] = useState<EggParams>(INITIAL_PARAMS);
+  const [egg, setEgg] = useState<Egg>(() => buildEgg(INITIAL_PARAMS, INITIAL_PARAMS.speckleSeed));
   const [laying, setLaying] = useState(false);
+  const [probing, setProbing] = useState(false);
+  const [probesLeft, setProbesLeft] = useState(12);
+  const [warmth, setWarmth] = useState<number | null>(null);
   const [forgeError, setForgeError] = useState<string | null>(null);
-  const eggSize = 140;
-  const eggHeight = (eggSize / 200) * 260;
-  const maxStrokes = 4;
+  const eggSize = 92;
+
+  const updateTrait = (id: keyof EggParams, value: number) => {
+    const next = { ...params, [id]: value };
+    setParams(next);
+    setEgg(buildEgg(next, next.speckleSeed));
+    setWarmth(null);
+  };
+
+  const checkWithHosts = async () => {
+    setProbing(true);
+    setForgeError(null);
+    try {
+      const result = await api.probe({ egg });
+      setWarmth(result.warmth);
+      setProbesLeft(result.probesLeft);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'The hosts are busy';
+      setForgeError(message);
+      if (message.includes('429')) setProbesLeft(0);
+    } finally {
+      setProbing(false);
+    }
+  };
 
   const layEgg = async () => {
     setLaying(true);
     setForgeError(null);
     try {
-      const forgedEgg = { ...egg, scrawls: strokes };
-      const data = await api.forge({ egg: forgedEgg });
+      const data = await api.forge({ egg });
       onLaid(data);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Forge failed';
@@ -55,146 +95,67 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
   };
 
   return (
-    <div className="forge-journey flex flex-col gap-4">
-      <h2 className="text-xl font-display font-semibold text-ink text-center">
+    <div className="forge-journey flex flex-col gap-2">
+      <h2 className="text-lg font-display font-semibold text-ink text-center">
         Make an egg that belongs here.
       </h2>
 
-      <section className="reference-nest" aria-label="Genuine host eggs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold tracking-wide text-straw-dark uppercase">
-            The hosts' nest
-          </span>
-          <span className="text-xs text-ink-soft">Your reference</span>
-        </div>
+      <section className="reference-nest" aria-label="Today's family">
+        <div className="text-[10px] font-semibold tracking-wide text-straw-dark uppercase">Today's family</div>
         <div className="reference-eggs">
-          <Clutch eggs={clutch} size={56} />
+          <Clutch eggs={clutch} size={38} />
         </div>
       </section>
 
-      <section className="forge-preview" aria-label="Your egg">
-        <span className="text-xs font-semibold tracking-wide text-straw-dark uppercase">
-          Your egg
-        </span>
-        <div
-          className="relative"
-          style={{ width: eggSize, height: eggHeight + 44, position: 'relative' }}
-        >
-          <div style={{ pointerEvents: 'none' }}>
-            <EggSvg egg={egg} size={eggSize} label="Your forgery" />
-          </div>
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: eggSize,
-              height: eggHeight,
-              touchAction: 'none',
-            }}
-          >
-            <ScrawlPad
-              strokes={strokes}
-              onChange={setStrokes}
-              maxStrokes={maxStrokes}
-              size={eggSize}
-              egg={egg}
+      <section className="forge-preview flex items-center justify-center" aria-label="Your egg">
+        <EggSvg egg={egg} size={eggSize} label="Your forgery" />
+      </section>
+
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+        {SLIDERS.map((slider) => (
+          <label key={slider.id} className="min-w-0 flex flex-col gap-0.5">
+            <span className="flex justify-between gap-1 text-[10px] text-ink-soft">
+              <span>{slider.label}</span>
+              <span className="text-ink tabular-nums">{params[slider.id]}</span>
+            </span>
+            <input
+              aria-label={slider.label}
+              type="range"
+              min={slider.min}
+              max={slider.max}
+              step={slider.step}
+              value={params[slider.id]}
+              onChange={(event) => updateTrait(slider.id, Number(event.target.value))}
+              className="w-full h-1.5 bg-straw rounded appearance-none cursor-pointer"
             />
-          </div>
-        </div>
-      </section>
-
-      <div className="flex gap-2 justify-center flex-wrap">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            aria-pressed={tab === t.id}
-            className={`h-9 px-3 text-sm font-medium transition-colors ${
-              tab === t.id
-                ? 'bg-ink text-paper'
-                : 'text-ink-soft hover:text-ink'
-            }`}
-          >
-            {t.label}
-          </button>
+          </label>
         ))}
       </div>
 
-      <div className="space-y-3">
-        {tab === 'color' && (
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label htmlFor="forge-hue" className="text-xs text-ink-soft">Color</label>
-              <span className="text-xs text-ink">{egg.baseHue}</span>
+      <div className="flex flex-col gap-1">
+        <button
+          onClick={checkWithHosts}
+          disabled={probing || probesLeft <= 0}
+          className="self-start text-xs font-semibold text-ink disabled:opacity-40"
+        >
+          {probing ? 'Checking...' : `Check with the hosts (${probesLeft} left)`}
+        </button>
+        <div className="grid grid-cols-5 gap-1" role="meter" aria-label="Host warmth" aria-valuemin={0} aria-valuemax={4} aria-valuenow={warmth ?? 0}>
+          {WARMTH_LABELS.map((label, index) => (
+            <div key={label} className="text-center">
+              <div className={warmth !== null && index <= warmth ? 'h-1.5 bg-rust' : 'h-1.5 bg-straw'} />
+              <span className="text-[9px] text-ink-soft">{label}</span>
             </div>
-            <input
-              id="forge-hue"
-              type="range"
-              min="0"
-              max="360"
-              value={egg.baseHue}
-              onChange={(e) => setEgg({ ...egg, baseHue: parseInt(e.target.value, 10) })}
-              className="w-full h-2 bg-straw rounded appearance-none cursor-pointer"
-            />
-          </div>
-        )}
-        {tab === 'speckles' && (
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label htmlFor="forge-speckles" className="text-xs text-ink-soft">Speckle count</label>
-              <span className="text-xs text-ink">{egg.speckleDensity}</span>
-            </div>
-            <input
-              id="forge-speckles"
-              type="range"
-              min="0"
-              max="60"
-              value={egg.speckleDensity}
-              onChange={(e) => setEgg({ ...egg, speckleDensity: parseInt(e.target.value, 10) })}
-              className="w-full h-2 bg-straw rounded appearance-none cursor-pointer"
-            />
-            <button
-              onClick={() => setEgg({ ...egg, speckleSeed: Math.floor(Math.random() * 4294967296) })}
-              className="text-xs border border-ink px-2 py-1 rounded"
-            >
-              Shuffle speckles
-            </button>
-          </div>
-        )}
-        {tab === 'ring' && (
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label htmlFor="forge-ring" className="text-xs text-ink-soft">Ring strength</label>
-              <span className="text-xs text-ink">{egg.ringStrength}</span>
-            </div>
-            <input
-              id="forge-ring"
-              type="range"
-              min="0"
-              max="100"
-              value={egg.ringStrength}
-              onChange={(e) => setEgg({ ...egg, ringStrength: parseInt(e.target.value, 10) })}
-              className="w-full h-2 bg-straw rounded appearance-none cursor-pointer"
-            />
-          </div>
-        )}
-        {tab === 'scrawl' && (
-          <div className="space-y-2">
-            <p className="text-xs text-ink-soft">Draw on your egg.</p>
-            <span className="text-xs text-straw-dark">{strokes.length} of {maxStrokes} lines</span>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
 
-      {forgeError && (
-        <p className="text-xs text-rust text-center" role="alert">{forgeError}</p>
-      )}
+      {forgeError && <p className="text-xs text-rust" role="alert">{forgeError}</p>}
 
       <button
         onClick={layEgg}
         disabled={laying}
-        className="self-end h-10 px-4 bg-ink text-paper text-sm font-semibold cursor-pointer disabled:opacity-50 transition-colors"
+        className="self-end h-9 px-4 bg-ink text-paper text-sm font-semibold cursor-pointer disabled:opacity-50"
       >
         {laying ? 'Laying...' : 'Lay egg'}
       </button>

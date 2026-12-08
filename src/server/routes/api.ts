@@ -519,6 +519,48 @@ api.post('/judge', async (c) => {
   }
 });
 
+api.post('/forge/probe', async (c) => {
+  const { postId, userId } = context;
+
+  if (!userId) {
+    return c.json<ErrorBody>(errResp('Not logged in'), 401);
+  }
+  if (!postId) {
+    return c.json<ErrorBody>(errResp('postId is required'), 400);
+  }
+
+  try {
+    const gen = await resolvePostGen(postId);
+    const body = await c.req.json<{ egg: unknown }>();
+    const egg = validateEgg(body.egg);
+    if (!egg) {
+      return c.json<ErrorBody>(errResp('That egg does not look right'), 400);
+    }
+
+    const counterKey = `gen:${gen}:u:${userId}:forgeProbes`;
+    const count = await redis.incrBy(counterKey, 1);
+    if (count > 12) {
+      return c.json({ warmth: 0, probesLeft: 0 }, 429);
+    }
+
+    const sig = await getOrCreateSignature(gen);
+    const values = extractTraits(egg);
+    const meanZ = TRAITS.reduce(
+      (sum, trait) => sum + zScore(trait.id, values[trait.id], sig.ref[trait.id]),
+      0
+    ) / TRAITS.length;
+    const warmth = (meanZ < 0.8 ? 4 : meanZ < 1.2 ? 3 : meanZ < 1.8 ? 2 : meanZ < 2.6 ? 1 : 0) as 0 | 1 | 2 | 3 | 4;
+
+    return c.json({ warmth, probesLeft: Math.max(0, 12 - count) }, 200);
+  } catch (err) {
+    console.error('API Forge Probe Error:', err);
+    return c.json<ErrorBody>(
+      errResp(err instanceof Error ? err.message : 'Probe failed'),
+      400
+    );
+  }
+});
+
 api.post('/forge', async (c) => {
   const { postId, userId } = context;
 
