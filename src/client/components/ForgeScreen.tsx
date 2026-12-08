@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { showToast } from '@devvit/web/client';
 import type { EggParams, Egg } from '../../shared/genome';
 import { buildEgg } from '../../shared/genome';
 import { api } from '../api';
 import { EggSvg } from './EggSvg';
 import { Clutch } from './Clutch';
+import { RivalAvatar } from './RivalAvatar';
 
 type ForgeScreenProps = {
   clutch: Egg[];
@@ -54,7 +55,20 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
   const [probesLeft, setProbesLeft] = useState(12);
   const [warmth, setWarmth] = useState<number | null>(null);
   const [forgeError, setForgeError] = useState<string | null>(null);
+  const [laidResult, setLaidResult] = useState<Awaited<ReturnType<typeof api.forge>> | null>(null);
+  const [inspectionIndex, setInspectionIndex] = useState(0);
   const eggSize = 92;
+
+  useEffect(() => {
+    if (!laidResult) return;
+    const inspections = laidResult.botInspections ?? [];
+    if (inspectionIndex >= inspections.length) {
+      const timer = window.setTimeout(() => onLaid(laidResult), 1200);
+      return () => window.clearTimeout(timer);
+    }
+    const timer = window.setTimeout(() => setInspectionIndex((index) => index + 1), 1200);
+    return () => window.clearTimeout(timer);
+  }, [laidResult, inspectionIndex, onLaid]);
 
   const updateTrait = (id: keyof EggParams, value: number) => {
     const next = { ...params, [id]: value };
@@ -84,7 +98,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
     setForgeError(null);
     try {
       const data = await api.forge({ egg });
-      onLaid(data);
+      setLaidResult(data);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Forge failed';
       setForgeError(message);
@@ -93,6 +107,31 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
       setLaying(false);
     }
   };
+
+  if (laidResult) {
+    const inspections = laidResult.botInspections ?? [];
+    const current = inspections[inspectionIndex];
+    const fooled = inspections.filter((inspection) => !inspection.caught).length;
+    return (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <h2 className="text-xl font-display font-semibold text-ink">The inspectors are here.</h2>
+        <EggSvg egg={egg} size={128} shaking={!!current} label="Your egg under inspection" />
+        {current ? (
+          <div className="flex items-center gap-3">
+            <RivalAvatar id={current.botId} size={42} />
+            <div className="flex flex-col gap-1">
+              <strong className="text-sm text-ink">{current.botName}</strong>
+              <p className={current.caught ? 'text-sm text-rust' : 'text-sm text-moss'}>
+                {current.caught ? 'Caught it.' : 'Fooled.'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-lg font-display font-semibold text-ink">Fooled {fooled} of {inspections.length}</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="forge-journey flex flex-col gap-2">

@@ -80,6 +80,7 @@ export type ForgeRequest = { egg: unknown };
 
 export type ForgeResponse = {
   myEgg: MyEgg;
+  botInspections: BotInspectionSummary[];
   progress: Progress;
   streak: number;
   tier: Tier;

@@ -63,6 +63,8 @@ describe('a full session on a properly bound post', () => {
 
     const forge = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
     expect(forge.status).toBe(200);
+    expect(forge.json.botInspections).toHaveLength(5);
+    expect(forge.json.botInspections.every((entry: { botId: string; botName: string; caught: boolean }) => entry.botId && entry.botName && typeof entry.caught === 'boolean')).toBe(true);
 
     const after = await call('alice', post, 'GET', '/api/init');
     expect(after.json.progress).toMatchObject({ judged: 3, forged: true });

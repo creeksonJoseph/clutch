@@ -14,7 +14,7 @@ import type {
 import { getOrCreateSignature } from '../core/generation';
 import { getBotRivals, getHallOfForgers, getPlayerRivalRecords, pickForgery, pickSpotlightForgery, storeForgery } from '../core/forgeries';
 import { seedBots, replenishBotPool } from '../core/bots';
-import { getBotInspectionLog, processDueBotInspections } from '../core/botInspector';
+import { getBotInspectionLog, processDueBotInspections, processBotInspectionsForForge } from '../core/botInspector';
 import { recordJudgment } from '../core/rounds';
 import { completeDay, getBroodState, advanceBrood } from '../core/profile';
 import { validateEgg, type Egg } from '../../shared/genome';
@@ -628,6 +628,10 @@ api.post('/forge', async (c) => {
       await redis.hSet(genUserForgeIdsKey(gen, userId), { [previousForgeId]: '0' });
     }
     await storeForgery(record);
+    const inspectionSignature = await getOrCreateSignature(gen);
+    const botInspections = await processBotInspectionsForForge(
+      forgeId, gen, inspectionSignature, record.createdAt + 180_000
+    );
     await redis.hSet(genUserForgeIdsKey(gen, userId), { [forgeId]: String(sequence) });
     await redis.set(genUserForgeIdKey(gen, userId), forgeId);
     const nextBrood = await advanceBrood(gen, userId);
@@ -650,6 +654,7 @@ api.post('/forge', async (c) => {
 
     const response: ForgeResponse = {
       myEgg,
+      botInspections,
       progress: { judged, caught, forged: true, nextNest: 1, cycle: nextBrood.cycle, cycleJudged: 0 },
       streak,
       tier,
