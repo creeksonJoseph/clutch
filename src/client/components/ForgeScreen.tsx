@@ -150,7 +150,7 @@ export function ForgeScreen({ clutch, onLaid }: ForgeScreenProps) {
         <EggSvg egg={egg} size={eggSize} label="Your forgery" />
       </section>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+      <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-x-5 gap-y-1">
         {SLIDERS.map((slider) => (
           <label key={slider.id} className="min-w-0 flex flex-col gap-0.5">
             <span className="flex justify-between gap-1 text-[10px] text-ink-soft">
