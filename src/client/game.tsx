@@ -51,10 +51,9 @@ export const Game = () => {
   const { screen, init, judgeResult, judging, pick, error, nest, startRound, judge, loadInit, round } = useGame();
   const [destination, setDestination] = useState<Destination>('nest');
   const [revealComplete, setRevealComplete] = useState(false);
-  const [quickCatchCandidate, setQuickCatchCandidate] = useState(false);
   const [quickCatch, setQuickCatch] = useState(false);
   const [sessionScore, setSessionScore] = useState(0);
-  const roundStartedAt = useRef(Date.now());
+  const roundStartedAt = useRef(0);
   const lastRoundId = useRef<string | null>(null);
   const handleRevealComplete = useCallback(() => setRevealComplete(true), []);
 
@@ -63,16 +62,7 @@ export const Game = () => {
     if (!round || round.roundId === lastRoundId.current) return;
     lastRoundId.current = round.roundId;
     roundStartedAt.current = Date.now();
-    setQuickCatch(false);
-  }, [round?.roundId]);
-  useEffect(() => {
-    if (!judgeResult) return;
-    setQuickCatch(judgeResult.caught && quickCatchCandidate);
-    setSessionScore((score) => Math.min(3, score + (judgeResult.caught ? 1 : 0)));
-  }, [judgeResult, quickCatchCandidate]);
-  useEffect(() => {
-    setSessionScore(0);
-  }, [init?.progress.cycle]);
+  }, [round]);
   useEffect(() => {
     if (screen === 'judging' && init?.loggedIn && !round && !error) void startRound();
   }, [screen, init, round, error, startRound]);
@@ -133,7 +123,7 @@ export const Game = () => {
       ? <ResultCard init={init} />
       : <div className="flex flex-col gap-3"><h2 className="text-xl font-display font-semibold">Your egg</h2><p className="text-sm text-ink-soft">Your first forgery will appear here after you complete a brood.</p></div>;
   } else if (screen === 'forging') {
-    content = <ForgeScreen clutch={init.clutch as never[]} onLaid={() => { void loadInit(); navigate('nest'); }} />;
+    content = <ForgeScreen clutch={init.clutch as never[]} onLaid={() => { setSessionScore(0); void loadInit(); navigate('nest'); }} />;
   } else {
     const caught = judgeResult?.caught ?? false;
     content = (
@@ -174,7 +164,7 @@ export const Game = () => {
             <span className="text-[10px] font-semibold uppercase tracking-wide text-straw-dark">Today's family</span>
             <Clutch eggs={init.clutch as never[]} size={44} />
           </section>
-          <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => { setQuickCatchCandidate(Date.now() - roundStartedAt.current <= 6000); void judge(i); }} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
+          <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => { const quick = Date.now() - roundStartedAt.current <= 6000; setQuickCatch(false); void judge(i).then((result) => { if (!result) return; setQuickCatch(result.caught && quick); if (result.caught) setSessionScore((score) => Math.min(3, score + 1)); }); }} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
           {judgeResult && <div className="flex flex-col items-center gap-2 mt-4">
             <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>{caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}</p>
             {quickCatch && <p className="text-xs font-semibold text-rust">Quick catch</p>}
