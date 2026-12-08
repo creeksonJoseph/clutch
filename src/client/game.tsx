@@ -127,30 +127,32 @@ export const Game = () => {
   } else {
     const caught = judgeResult?.caught ?? false;
     content = (
-      <div className="flex flex-col items-center gap-2">
-        <CuckooMascot mood={judgeResult ? (caught ? 'happy' : 'thinking') : 'worried'} />
-        <p className="text-xl font-display font-semibold text-ink text-center mt-2">Find the egg that doesn't belong.</p>
-        <div className="brood-progress" aria-label={`Brood ${(init.progress.cycle ?? 0) + 1}, nest ${nest} of 3`}>
-          <div className="brood-progress-steps">
-            {Array.from({ length: 3 }, (_, index) => {
-              const completedSteps = judgeResult
-                ? (judgeResult.progress.cycleJudged ?? nest)
-                : Math.max(0, nest - 1);
-              return <span key={index} className={index < completedSteps ? 'brood-step complete' : index === nest - 1 ? 'brood-step current' : 'brood-step'} />;
-            })}
+      <div className="nest-play-layout">
+        <aside className="nest-play-info">
+          <CuckooMascot mood={judgeResult ? (caught ? 'happy' : 'thinking') : 'worried'} />
+          <div className="nest-play-heading">
+            <p className="text-xl font-display font-semibold text-ink text-center mt-2">Find the egg that doesn't belong.</p>
+            <div className="brood-progress" aria-label={`Brood ${(init.progress.cycle ?? 0) + 1}, nest ${nest} of 3`}>
+              <div className="brood-progress-steps">
+                {Array.from({ length: 3 }, (_, index) => {
+                  const completedSteps = judgeResult
+                    ? (judgeResult.progress.cycleJudged ?? nest)
+                    : Math.max(0, nest - 1);
+                  return <span key={index} className={index < completedSteps ? 'brood-step complete' : index === nest - 1 ? 'brood-step current' : 'brood-step'} />;
+                })}
+              </div>
+              <p>Brood {(init.progress.cycle ?? 0) + 1} <span aria-hidden="true">·</span> Nest {nest} of 3</p>
+            </div>
           </div>
-          <p>Brood {(init.progress.cycle ?? 0) + 1} <span aria-hidden="true">·</span> Nest {nest} of 3</p>
-        </div>
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-[10px] uppercase tracking-wide text-ink-soft">Session catches</span>
-          <div className="flex gap-2" role="img" aria-label={`Session score ${sessionScore} of 3`}>
-            {Array.from({ length: 3 }, (_, index) => (
-              <span key={index} className={index < sessionScore ? 'h-2.5 w-2.5 rounded-full bg-rust' : 'h-2.5 w-2.5 rounded-full bg-straw'} />
-            ))}
+          <div className="nest-play-session">
+            <span className="text-[10px] uppercase tracking-wide text-ink-soft">Session catches</span>
+            <div className="flex gap-2" role="img" aria-label={`Session score ${sessionScore} of 3`}>
+              {Array.from({ length: 3 }, (_, index) => (
+                <span key={index} className={index < sessionScore ? 'h-2.5 w-2.5 rounded-full bg-rust' : 'h-2.5 w-2.5 rounded-full bg-straw'} />
+              ))}
+            </div>
           </div>
-        </div>
-        {round && <>
-          {round.challenge && (
+          {round?.challenge && (
             <section className="spotlight-banner" aria-label="Rival Spotlight challenge">
               <RivalAvatar id={round.challenge.rivalId} size={44} />
               <div className="flex min-w-0 flex-col gap-1 text-left">
@@ -160,30 +162,34 @@ export const Game = () => {
               </div>
             </section>
           )}
-          <section className="flex flex-col items-center gap-1" aria-label="Today's family">
+          <section className="nest-family" aria-label="Today's family">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-straw-dark">Today's family</span>
             <Clutch eggs={init.clutch as never[]} size={44} />
           </section>
-          <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => { const quick = Date.now() - roundStartedAt.current <= 6000; setQuickCatch(false); void judge(i).then((result) => { if (!result) return; setQuickCatch(result.caught && quick); if (result.caught) setSessionScore((score) => Math.min(3, score + 1)); }); }} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
-          {judgeResult && <div className="flex flex-col items-center gap-2 mt-4">
-            <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>{caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}</p>
-            {quickCatch && <p className="text-xs font-semibold text-rust">Quick catch</p>}
-            <div className="flex items-center gap-2">
-              {judgeResult.forger.rivalId && <RivalAvatar id={judgeResult.forger.rivalId} size={34} />}
-              <p className="text-xs text-ink-soft">{judgeResult.forger.isBot ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}` : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}</p>
-            </div>
-            {judgeResult.challengeResult && (
-              <p className={judgeResult.challengeResult.success ? 'text-sm font-semibold text-moss' : 'text-sm font-semibold text-rust'}>
-                {judgeResult.challengeResult.success
-                  ? `You beat ${judgeResult.challengeResult.rivalName}'s challenge!`
-                  : `${judgeResult.challengeResult.rivalName} fooled you this time.`}
-              </p>
-            )}
-            {judgeResult.forger.familiar && <p className="text-xs text-straw-dark">You've faced this rival before.</p>}
-            <TellHint tell={judgeResult.tell} />
-            {revealComplete && <button onClick={() => { setRevealComplete(false); if (nest >= 3) void loadInit(); else void startRound(); }} className="bg-ink text-paper h-10 rounded px-4 cursor-pointer">{nest >= 3 ? 'Build your forgery' : 'Next nest'}</button>}
-          </div>}
-        </>}
+        </aside>
+        {round && (
+          <div className="nest-play-board">
+            <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => { const quick = Date.now() - roundStartedAt.current <= 6000; setQuickCatch(false); void judge(i).then((result) => { if (!result) return; setQuickCatch(result.caught && quick); if (result.caught) setSessionScore((score) => Math.min(3, score + 1)); }); }} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
+            {judgeResult && <div className="nest-play-result flex flex-col items-center gap-2 mt-4">
+              <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>{caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}</p>
+              {quickCatch && <p className="text-xs font-semibold text-rust">Quick catch</p>}
+              <div className="flex items-center gap-2">
+                {judgeResult.forger.rivalId && <RivalAvatar id={judgeResult.forger.rivalId} size={34} />}
+                <p className="text-xs text-ink-soft">{judgeResult.forger.isBot ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}` : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}</p>
+              </div>
+              {judgeResult.challengeResult && (
+                <p className={judgeResult.challengeResult.success ? 'text-sm font-semibold text-moss' : 'text-sm font-semibold text-rust'}>
+                  {judgeResult.challengeResult.success
+                    ? `You beat ${judgeResult.challengeResult.rivalName}'s challenge!`
+                    : `${judgeResult.challengeResult.rivalName} fooled you this time.`}
+                </p>
+              )}
+              {judgeResult.forger.familiar && <p className="text-xs text-straw-dark">You've faced this rival before.</p>}
+              <TellHint tell={judgeResult.tell} />
+              {revealComplete && <button onClick={() => { setRevealComplete(false); if (nest >= 3) void loadInit(); else void startRound(); }} className="bg-ink text-paper h-10 rounded px-4 cursor-pointer">{nest >= 3 ? 'Build your forgery' : 'Next nest'}</button>}
+            </div>}
+          </div>
+        )}
       </div>
     );
   }
