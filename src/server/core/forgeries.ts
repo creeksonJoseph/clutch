@@ -163,3 +163,36 @@ export async function pickForgery(
 
   return records[Math.floor(Math.random() * records.length)] ?? null;
 }
+
+
+export type PreviousGenerationChampion = {
+  egg: unknown;
+  fooled: number;
+  shown: number;
+  foolRate: number;
+  gen: number;
+};
+
+export async function getPreviousGenerationChampion(
+  gen: number
+): Promise<PreviousGenerationChampion | null> {
+  if (gen < 0) return null;
+  const entries = await redis.zRange(genForgeriesKey(gen), 0, -1);
+  const candidates = await Promise.all(entries.map(async ({ member }) => {
+    const [raw, stats] = await Promise.all([
+      redis.get(forgeKey(member)),
+      redis.hGetAll(forgeStatsKey(member)),
+    ]);
+    if (!raw) return null;
+    const record = JSON.parse(raw) as ForgeRecord;
+    if (!record.egg) return null;
+    const shown = parseInt(stats.shown ?? '0', 10);
+    if (shown < 5) return null;
+    const caught = parseInt(stats.caught ?? '0', 10);
+    const fooled = Math.max(0, shown - caught);
+    return { egg: record.egg, fooled, shown, foolRate: fooled / shown, gen };
+  }));
+  return candidates
+    .filter((candidate): candidate is PreviousGenerationChampion => candidate !== null)
+    .sort((a, b) => b.foolRate - a.foolRate || b.shown - a.shown)[0] ?? null;
+}

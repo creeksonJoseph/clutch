@@ -463,3 +463,66 @@ describe('forgery probes', () => {
     expect(valid.json.probesLeft).toBe(11);
   });
 });
+
+
+describe('previous generation champion', () => {
+  it('returns the highest fool rate from eggs with at least five inspections', async () => {
+    const post = await openGeneration(1);
+    const championEgg = validEgg();
+    await storeForgery({
+      id: 'champion-gen-0',
+      gen: 0,
+      authorId: 'champion',
+      authorName: 'champion',
+      isBot: false,
+      botSkill: null,
+      egg: championEgg,
+      createdAt: 1,
+      lateArchive: false,
+    });
+    await redis.hSet('forge:champion-gen-0:stats', { shown: '10', caught: '2' });
+
+    await storeForgery({
+      id: 'runner-up-gen-0',
+      gen: 0,
+      authorId: 'runner-up',
+      authorName: 'runner-up',
+      isBot: false,
+      botSkill: null,
+      egg: validEgg(),
+      createdAt: 2,
+      lateArchive: false,
+    });
+    await redis.hSet('forge:runner-up-gen-0:stats', { shown: '8', caught: '4' });
+
+    await storeForgery({
+      id: 'not-enough-gen-0',
+      gen: 0,
+      authorId: 'newcomer',
+      authorName: 'newcomer',
+      isBot: false,
+      botSkill: null,
+      egg: validEgg(),
+      createdAt: 3,
+      lateArchive: false,
+    });
+    await redis.hSet('forge:not-enough-gen-0:stats', { shown: '4', caught: '0' });
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.status).toBe(200);
+    expect(results.json.yesterdayChampion).toMatchObject({
+      gen: 0,
+      fooled: 8,
+      shown: 10,
+      foolRate: 0.8,
+    });
+    expect(results.json.yesterdayChampion.egg).toEqual(championEgg);
+  });
+
+  it('returns no champion for the first generation', async () => {
+    const post = await openGeneration(0);
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.status).toBe(200);
+    expect(results.json.yesterdayChampion).toBeNull();
+  });
+});

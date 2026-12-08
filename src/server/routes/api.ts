@@ -12,7 +12,7 @@ import type {
   Tier,
 } from '../../shared/types';
 import { getOrCreateSignature } from '../core/generation';
-import { getBotRivals, getHallOfForgers, getPlayerRivalRecords, pickForgery, pickSpotlightForgery, storeForgery } from '../core/forgeries';
+import { getBotRivals, getHallOfForgers, getPlayerRivalRecords, getPreviousGenerationChampion, pickForgery, pickSpotlightForgery, storeForgery } from '../core/forgeries';
 import { seedBots, replenishBotPool } from '../core/bots';
 import { getBotInspectionLog, processDueBotInspections, processBotInspectionsForForge } from '../core/botInspector';
 import { recordJudgment } from '../core/rounds';
@@ -735,11 +735,12 @@ api.get('/results', async (c) => {
       };
     }
 
-    const [board, botBoard, botInspections, rivalRecords] = await Promise.all([
+    const [board, botBoard, botInspections, rivalRecords, yesterdayChampion] = await Promise.all([
       getHallOfForgers(gen),
       getBotRivals(gen),
       forgeIdRaw ? getBotInspectionLog(forgeIdRaw) : Promise.resolve([]),
       getPlayerRivalRecords(gen, userId),
+      getPreviousGenerationChampion(gen - 1),
     ]);
     const response: ResultsResponse = {
       myEgg,
@@ -759,6 +760,7 @@ api.get('/results', async (c) => {
       botInspections,
       botBoard,
       rivalRecords,
+      yesterdayChampion,
     };
 
     return c.json<ResultsResponse>(response, 200);

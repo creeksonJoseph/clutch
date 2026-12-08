@@ -129,6 +129,7 @@ export type ResultsResponse = {
   rivalRecords?: PlayerRivalRecord[];
   challengeWins?: number;
   masteryStats?: MasteryStats;
+  yesterdayChampion: { egg: unknown; fooled: number; shown: number; foolRate: number; gen: number } | null;
 };
 
 export type ForgeRecord = {
