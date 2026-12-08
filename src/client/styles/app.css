@@ -8,7 +8,8 @@ html, body, #root {
 }
 
 .height-grid {
-  height: 100dvh;
+  min-height: 100dvh;
+  height: auto;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   max-width: 520px;
@@ -104,7 +105,7 @@ html, body, #root {
 .game-world-meta { display: flex; align-items: center; gap: 7px; }
 .game-generation, .archive-pill { padding: 0; border: 0; border-radius: 0; color: var(--straw-dark); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
 .archive-pill { color: var(--rust); border-color: rgba(168, 58, 36, 0.35); letter-spacing: 0; }
-.game-main { min-height: 0; overscroll-behavior: contain; }
+.game-main { min-height: auto; }
 .game-dock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0; }
 .game-dock-item { display: flex; min-width: 0; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ink-soft); font: 600 10px var(--font-ui); cursor: pointer; transition: color 160ms ease, border-color 160ms ease, transform 160ms ease; }
 .game-dock-item.active { border-bottom-color: var(--rust); color: var(--ink); }
@@ -173,7 +174,6 @@ html, body, #root {
 .game-shell {
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
   grid-template-areas:
     "header"
     "main";
@@ -198,14 +198,10 @@ html, body, #root {
 
 .game-main {
   min-width: 0;
-  min-height: 0;
+  min-height: auto;
   box-sizing: border-box;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: visible;
   padding: 10px 6px 100px;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(91, 69, 40, 0.35) transparent;
 }
 
 .game-main > * {
