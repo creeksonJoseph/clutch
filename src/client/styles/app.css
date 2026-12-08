@@ -112,6 +112,29 @@ html, body, #root {
 .game-dock-item:active { transform: translateY(1px); }
 .game-dock-icon { display: flex; align-items: center; justify-content: center; min-height: 20px; line-height: 1.1; }
 .game-dock-icon svg { display: block; width: 20px; height: 20px; }
+.nest-play-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.nest-play-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.nest-play-heading { display: flex; flex-direction: column; align-items: center; }
+.nest-play-session { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.nest-family { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.nest-play-board { width: 100%; min-width: 0; max-width: 760px; }
+.nest-play-result { text-align: center; }
+
 .brood-progress { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 2px 0 4px; color: var(--ink-soft); font-size: 11px; font-weight: 600; }
 .brood-progress-steps { display: flex; align-items: center; gap: 7px; }
 .brood-step { display: block; width: 7px; height: 7px; border: 1px solid var(--straw-dark); border-radius: 50%; background: transparent; }
@@ -278,6 +301,31 @@ html, body, #root {
   }
 }
 
+@media (min-width: 960px) {
+  .nest-play-layout {
+    display: grid;
+    grid-template-columns: minmax(230px, 0.72fr) minmax(0, 1.65fr);
+    align-items: center;
+    gap: clamp(24px, 4vw, 64px);
+    min-height: 560px;
+  }
+
+  .nest-play-info {
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0;
+  }
+
+  .nest-play-heading p { max-width: 280px; }
+  .nest-play-info .spotlight-banner { max-width: 300px; }
+  .nest-play-board {
+    max-width: none;
+  }
+  .nest-play-board > .nest-stage {
+    height: clamp(390px, 42vw, 520px);
+  }
+}
+ 
 @media (min-width: 1200px) {
   .game-shell {
     grid-template-columns: 196px minmax(0, 1fr);
