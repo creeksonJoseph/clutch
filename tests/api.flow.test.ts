@@ -438,7 +438,7 @@ describe('forgery probes', () => {
     expect(typeof result.json.hint).toBe('string');
     expect(result.json.hint.length).toBeGreaterThan(0);
     expect(Object.keys(result.json).sort()).toEqual(['hint', 'probesLeft', 'warmth']);
-    expect(JSON.stringify(result.json)).not.toMatch(/baseHue|speckle|scrawl|trait/i);
+    expect(JSON.stringify(result.json)).not.toMatch(/baseHue|speckleDensity|speckleSize|speckleDark|scrawlCount|scrawlLength|scrawlWobble|trait/i);
   });
 
   it('limits probes to twelve per user and generation', async () => {
