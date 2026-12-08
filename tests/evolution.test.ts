@@ -117,6 +117,7 @@ function runSimulatedSeason(): number[] {
 describe('generation comparison', () => {
   it('explains which host traits became more consistent', () => {
     const previous = startSignature();
+    // Keep the mean drift smaller than the spread change so this tests consistency.
     const current: Signature = {
       ...previous,
       gen: 1,
