@@ -25,16 +25,16 @@ export type TraitDef = {
 };
 
 export const TRAITS: TraitDef[] = [
-  { id: 'baseHue', label: 'base color', min: 0, max: 360, startMean: 38, startSpread: 12, meanMin: 30, meanMax: 330, minSpread: 3, maxSpread: 24, drift: 10 },
-  { id: 'baseSat', label: 'color richness', min: 0, max: 100, startMean: 45, startSpread: 10, meanMin: 15, meanMax: 85, minSpread: 2, maxSpread: 18, drift: 4 },
-  { id: 'baseLight', label: 'brightness', min: 0, max: 100, startMean: 70, startSpread: 8, meanMin: 40, meanMax: 88, minSpread: 2, maxSpread: 14, drift: 3 },
-  { id: 'speckleDensity', label: 'speckle count', min: 0, max: 60, startMean: 26, startSpread: 8, meanMin: 8, meanMax: 48, minSpread: 2, maxSpread: 14, drift: 3 },
-  { id: 'speckleSize', label: 'speckle size', min: 1, max: 10, startMean: 3.5, startSpread: 1.0, meanMin: 1.5, meanMax: 7, minSpread: 0.3, maxSpread: 2.0, drift: 0.4 },
-  { id: 'speckleDark', label: 'speckle darkness', min: 0, max: 100, startMean: 55, startSpread: 12, meanMin: 20, meanMax: 85, minSpread: 3, maxSpread: 20, drift: 4 },
-  { id: 'ringStrength', label: 'ring strength', min: 0, max: 100, startMean: 40, startSpread: 15, meanMin: 10, meanMax: 80, minSpread: 3, maxSpread: 25, drift: 5 },
-  { id: 'scrawlCount', label: 'scrawl count', min: 0, max: 4, startMean: 2, startSpread: 0.8, meanMin: 1, meanMax: 3, minSpread: 0.2, maxSpread: 1.2, drift: 0.3 },
-  { id: 'scrawlLength', label: 'scrawl length', min: 0.08, max: 0.9, startMean: 0.35, startSpread: 0.08, meanMin: 0.15, meanMax: 0.7, minSpread: 0.02, maxSpread: 0.14, drift: 0.03 },
-  { id: 'scrawlWobble', label: 'scrawl wobble', min: 0, max: 1, startMean: 0.5, startSpread: 0.15, meanMin: 0.15, meanMax: 0.85, minSpread: 0.03, maxSpread: 0.25, drift: 0.05 },
+  { id: 'baseHue', label: 'base color', min: 0, max: 360, startMean: 38, startSpread: 5, meanMin: 30, meanMax: 330, minSpread: 3, maxSpread: 7.5, drift: 10 },
+  { id: 'baseSat', label: 'color richness', min: 0, max: 100, startMean: 45, startSpread: 5, meanMin: 15, meanMax: 85, minSpread: 2, maxSpread: 7.5, drift: 4 },
+  { id: 'baseLight', label: 'brightness', min: 0, max: 100, startMean: 70, startSpread: 4, meanMin: 40, meanMax: 88, minSpread: 2, maxSpread: 6, drift: 3 },
+  { id: 'speckleDensity', label: 'speckle count', min: 0, max: 60, startMean: 26, startSpread: 5, meanMin: 8, meanMax: 48, minSpread: 2, maxSpread: 7.5, drift: 3 },
+  { id: 'speckleSize', label: 'speckle size', min: 1, max: 10, startMean: 3.5, startSpread: 0.5, meanMin: 1.5, meanMax: 7, minSpread: 0.3, maxSpread: 0.75, drift: 0.4 },
+  { id: 'speckleDark', label: 'speckle darkness', min: 0, max: 100, startMean: 55, startSpread: 7, meanMin: 20, meanMax: 85, minSpread: 3, maxSpread: 10.5, drift: 4 },
+  { id: 'ringStrength', label: 'ring strength', min: 0, max: 100, startMean: 40, startSpread: 9, meanMin: 10, meanMax: 80, minSpread: 3, maxSpread: 13.5, drift: 5 },
+  { id: 'scrawlCount', label: 'scrawl count', min: 0, max: 4, startMean: 2, startSpread: 0.5, meanMin: 1, meanMax: 3, minSpread: 0.2, maxSpread: 0.75, drift: 0.3 },
+  { id: 'scrawlLength', label: 'scrawl length', min: 0.08, max: 0.9, startMean: 0.35, startSpread: 0.05, meanMin: 0.15, meanMax: 0.7, minSpread: 0.02, maxSpread: 0.075, drift: 0.03 },
+  { id: 'scrawlWobble', label: 'scrawl wobble', min: 0, max: 1, startMean: 0.5, startSpread: 0.09, meanMin: 0.15, meanMax: 0.85, minSpread: 0.03, maxSpread: 0.135, drift: 0.05 },
 ];
 
 export const TRAIT_BY_ID: Record<TraitId, TraitDef> = Object.fromEntries(
