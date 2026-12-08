@@ -117,13 +117,14 @@ function runSimulatedSeason(): number[] {
 describe('generation comparison', () => {
   it('explains which host traits became more consistent', () => {
     const previous = startSignature();
+    // Keep the mean drift smaller than the spread change so this tests consistency.
     const current: Signature = {
       ...previous,
       gen: 1,
       traits: {
         ...previous.traits,
         speckleDensity: {
-          mean: previous.traits.speckleDensity.mean + 2.4,
+          mean: previous.traits.speckleDensity.mean + 1.0,
           spread: previous.traits.speckleDensity.spread * 0.6,
         },
       },
@@ -218,8 +219,14 @@ describe('bot behavior', () => {
     const rates = runSimulatedSeason();
     expect(rates).toHaveLength(5);
     for (const rate of rates) {
-      expect(rate).toBeGreaterThanOrEqual(0.25);
-      expect(rate).toBeLessThanOrEqual(0.85);
+      expect(rate).toBeGreaterThanOrEqual(0.45);
+      expect(rate).toBeLessThanOrEqual(0.65);
+    }
+  });
+
+  it('caps every evolved spread at one and a half times its tightened starting spread', () => {
+    for (const trait of TRAITS) {
+      expect(trait.maxSpread).toBeCloseTo(trait.startSpread * 1.5, 8);
     }
   });
 });

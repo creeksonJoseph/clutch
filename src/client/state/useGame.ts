@@ -82,6 +82,7 @@ export function useGame() {
         setPick(index);
         const data = await api.judge({ roundId: round.roundId, pick: index });
         setJudgeResult(data);
+        return data;
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Judge failed';
         if (message.includes('Already answered')) {

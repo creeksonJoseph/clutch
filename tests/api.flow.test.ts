@@ -63,6 +63,8 @@ describe('a full session on a properly bound post', () => {
 
     const forge = await call('alice', post, 'POST', '/api/forge', { egg: validEgg() });
     expect(forge.status).toBe(200);
+    expect(forge.json.botInspections).toHaveLength(5);
+    expect(forge.json.botInspections.every((entry: { botId: string; botName: string; caught: boolean }) => entry.botId && entry.botName && typeof entry.caught === 'boolean')).toBe(true);
 
     const after = await call('alice', post, 'GET', '/api/init');
     expect(after.json.progress).toMatchObject({ judged: 3, forged: true });
@@ -421,5 +423,106 @@ describe('two players', () => {
     const mine = await call('alice', post, 'GET', '/api/results');
     expect(mine.status).toBe(200);
     expect(mine.json.myEgg).not.toBeNull();
+  });
+});
+
+
+describe('forgery probes', () => {
+  it('returns only a warmth score and remaining probes', async () => {
+    const post = await openGeneration(0);
+    const result = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(result.status).toBe(200);
+    expect(result.json.warmth).toBeGreaterThanOrEqual(0);
+    expect(result.json.warmth).toBeLessThanOrEqual(4);
+    expect(result.json.probesLeft).toBe(11);
+    expect(Object.keys(result.json).sort()).toEqual(['probesLeft', 'warmth']);
+    expect(JSON.stringify(result.json)).not.toMatch(/baseHue|speckle|scrawl|trait/i);
+  });
+
+  it('limits probes to twelve per user and generation', async () => {
+    const post = await openGeneration(0);
+    for (let i = 0; i < 12; i++) {
+      const result = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+      expect(result.status).toBe(200);
+      expect(result.json.probesLeft).toBe(11 - i);
+    }
+    const exhausted = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(exhausted.status).toBe(429);
+    expect(exhausted.json).toEqual({ warmth: 0, probesLeft: 0 });
+
+    const otherPlayer = await call('bob', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(otherPlayer.status).toBe(200);
+    expect(otherPlayer.json.probesLeft).toBe(11);
+  });
+
+  it('rejects malformed probe eggs without consuming a probe', async () => {
+    const post = await openGeneration(0);
+    expect((await call('alice', post, 'POST', '/api/forge/probe', { egg: { baseHue: 'x' } })).status).toBe(400);
+    const valid = await call('alice', post, 'POST', '/api/forge/probe', { egg: validEgg() });
+    expect(valid.status).toBe(200);
+    expect(valid.json.probesLeft).toBe(11);
+  });
+});
+
+
+describe('previous generation champion', () => {
+  it('returns the highest fool rate from eggs with at least five inspections', async () => {
+    const post = await openGeneration(1);
+    const championEgg = validEgg();
+    await storeForgery({
+      id: 'champion-gen-0',
+      gen: 0,
+      authorId: 'champion',
+      authorName: 'champion',
+      isBot: false,
+      botSkill: null,
+      egg: championEgg,
+      createdAt: 1,
+      lateArchive: false,
+    });
+    await redis.hSet('forge:champion-gen-0:stats', { shown: '10', caught: '2' });
+
+    await storeForgery({
+      id: 'runner-up-gen-0',
+      gen: 0,
+      authorId: 'runner-up',
+      authorName: 'runner-up',
+      isBot: false,
+      botSkill: null,
+      egg: validEgg(),
+      createdAt: 2,
+      lateArchive: false,
+    });
+    await redis.hSet('forge:runner-up-gen-0:stats', { shown: '8', caught: '4' });
+
+    await storeForgery({
+      id: 'not-enough-gen-0',
+      gen: 0,
+      authorId: 'newcomer',
+      authorName: 'newcomer',
+      isBot: false,
+      botSkill: null,
+      egg: validEgg(),
+      createdAt: 3,
+      lateArchive: false,
+    });
+    await redis.hSet('forge:not-enough-gen-0:stats', { shown: '4', caught: '0' });
+
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.status).toBe(200);
+    expect(results.json.yesterdayChampion).toMatchObject({
+      gen: 0,
+      fooled: 8,
+      shown: 10,
+      foolRate: 0.8,
+    });
+    expect(results.json.yesterdayChampion.egg).toEqual(championEgg);
+  });
+
+  it('returns no champion for the first generation', async () => {
+    const post = await openGeneration(0);
+    const results = await call('alice', post, 'GET', '/api/results');
+    expect(results.status).toBe(200);
+    expect(results.json.yesterdayChampion).toBeNull();
   });
 });

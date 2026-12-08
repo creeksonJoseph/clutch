@@ -58,26 +58,20 @@ async function setupSoloPlayerWithForgedEgg(user = 'alice') {
 beforeEach(() => resetStore());
 
 describe('bot ecosystem acceptance criteria', () => {
-  it('1. one human can lay an egg and receive staggered bot inspections', async () => {
+  it('1. one human lays an egg and receives all rival verdicts synchronously', async () => {
     const { sig, postId, forgeId } = await setupSoloPlayerWithForgedEgg('alice');
-    const now = Date.now();
+    const immediateLog = JSON.parse((await redis.get(`forge:${forgeId}:botLog`)) ?? '[]');
+    expect(immediateLog).toHaveLength(MAX_BOT_INSPECTIONS_PER_EGG);
 
-    // Immediately at t=0: no bot inspection due yet (first delay is 3s)
-    await processBotInspectionsForForge(forgeId, 0, sig, now);
-    expect(JSON.parse((await redis.get(`forge:${forgeId}:botLog`)) ?? '[]')).toHaveLength(0);
+    const afterForge = await call('alice', postId, 'GET', '/api/results');
+    expect(afterForge.status).toBe(200);
+    expect(afterForge.json.myEgg.shown).toBe(MAX_BOT_INSPECTIONS_PER_EGG);
+    expect(afterForge.json.botInspections).toHaveLength(MAX_BOT_INSPECTIONS_PER_EGG);
 
-    // After first delay (3s): 1 bot inspects
-    await processBotInspectionsForForge(forgeId, 0, sig, now + BOT_INSPECTION_DELAYS_MS[0] + 100);
-    const afterFirst = await call('alice', postId, 'GET', '/api/results');
-    expect(afterFirst.status).toBe(200);
-    expect(afterFirst.json.myEgg.shown).toBeGreaterThanOrEqual(1);
-    expect(afterFirst.json.botInspections.length).toBeGreaterThanOrEqual(1);
-
-    // After all delays: reaches MAX_BOT_INSPECTIONS_PER_EGG
-    await processBotInspectionsForForge(forgeId, 0, sig, now + 500_000);
-    const afterAll = await call('alice', postId, 'GET', '/api/results');
-    expect(afterAll.json.myEgg.shown).toBe(MAX_BOT_INSPECTIONS_PER_EGG);
-    expect(afterAll.json.botInspections).toHaveLength(MAX_BOT_INSPECTIONS_PER_EGG);
+    await processBotInspectionsForForge(forgeId, 0, sig, Date.now() + 500_000);
+    const afterRetry = await call('alice', postId, 'GET', '/api/results');
+    expect(afterRetry.json.myEgg.shown).toBe(MAX_BOT_INSPECTIONS_PER_EGG);
+    expect(afterRetry.json.botInspections).toHaveLength(MAX_BOT_INSPECTIONS_PER_EGG);
   });
 
   it('2. different bot personalities produce meaningfully different inspection decisions', () => {
@@ -178,20 +172,13 @@ describe('bot ecosystem acceptance criteria', () => {
     expect(parseInt(after.mineShown ?? '0', 10)).toBe(MAX_BOT_INSPECTIONS_PER_EGG);
   });
 
-  it('9. interrupted or failed background jobs recover safely', async () => {
+  it('9. repeated or interrupted inspection processing recovers without duplicate verdicts', async () => {
     const { sig, forgeId } = await setupSoloPlayerWithForgedEgg('alice');
-    const now = Date.now();
+    const initialStats = await redis.hGetAll(forgeStatsKey(forgeId));
+    expect(parseInt(initialStats.shown ?? '0', 10)).toBe(MAX_BOT_INSPECTIONS_PER_EGG);
 
-    // Run first 2 staggered inspections
-    await processBotInspectionsForForge(forgeId, 0, sig, now + BOT_INSPECTION_DELAYS_MS[1] + 50);
-    const partialStats = await redis.hGetAll(forgeStatsKey(forgeId));
-    expect(parseInt(partialStats.shown ?? '0', 10)).toBe(2);
-
-    // Simulate stale lock cleared after expiry / recovery
     await redis.del(forgeBotLockKey(forgeId));
-
-    // Scheduler endpoint resumes and completes remaining 3 without duplicating first 2
-    await processBotInspectionsForForge(forgeId, 0, sig, now + 1_000_000);
+    await processBotInspectionsForForge(forgeId, 0, sig, Date.now() + 1_000_000);
     const finalStats = await redis.hGetAll(forgeStatsKey(forgeId));
     expect(parseInt(finalStats.shown ?? '0', 10)).toBe(MAX_BOT_INSPECTIONS_PER_EGG);
   });

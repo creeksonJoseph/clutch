@@ -5,10 +5,11 @@ import '@fontsource/fraunces/600.css';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/600.css';
 
-import { StrictMode, useCallback, useEffect, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useGame } from './state/useGame';
 import { Nest } from './components/Nest';
+import { Clutch } from './components/Clutch';
 import { TellHint } from './components/TellHint';
 import { ForgeScreen } from './components/ForgeScreen';
 import { ResultCard } from './components/ResultCard';
@@ -50,9 +51,18 @@ export const Game = () => {
   const { screen, init, judgeResult, judging, pick, error, nest, startRound, judge, loadInit, round } = useGame();
   const [destination, setDestination] = useState<Destination>('nest');
   const [revealComplete, setRevealComplete] = useState(false);
+  const [quickCatch, setQuickCatch] = useState(false);
+  const [sessionScore, setSessionScore] = useState(0);
+  const roundStartedAt = useRef(0);
+  const lastRoundId = useRef<string | null>(null);
   const handleRevealComplete = useCallback(() => setRevealComplete(true), []);
 
   useEffect(() => { void loadInit(); }, [loadInit]);
+  useEffect(() => {
+    if (!round || round.roundId === lastRoundId.current) return;
+    lastRoundId.current = round.roundId;
+    roundStartedAt.current = Date.now();
+  }, [round]);
   useEffect(() => {
     if (screen === 'judging' && init?.loggedIn && !round && !error) void startRound();
   }, [screen, init, round, error, startRound]);
@@ -113,7 +123,7 @@ export const Game = () => {
       ? <ResultCard init={init} />
       : <div className="flex flex-col gap-3"><h2 className="text-xl font-display font-semibold">Your egg</h2><p className="text-sm text-ink-soft">Your first forgery will appear here after you complete a brood.</p></div>;
   } else if (screen === 'forging') {
-    content = <ForgeScreen clutch={init.clutch as never[]} onLaid={() => { void loadInit(); navigate('nest'); }} />;
+    content = <ForgeScreen clutch={init.clutch as never[]} onLaid={() => { setSessionScore(0); void loadInit(); navigate('nest'); }} />;
   } else {
     const caught = judgeResult?.caught ?? false;
     content = (
@@ -131,6 +141,14 @@ export const Game = () => {
           </div>
           <p>Brood {(init.progress.cycle ?? 0) + 1} <span aria-hidden="true">·</span> Nest {nest} of 3</p>
         </div>
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-[10px] uppercase tracking-wide text-ink-soft">Session catches</span>
+          <div className="flex gap-2" role="img" aria-label={`Session score ${sessionScore} of 3`}>
+            {Array.from({ length: 3 }, (_, index) => (
+              <span key={index} className={index < sessionScore ? 'h-2.5 w-2.5 rounded-full bg-rust' : 'h-2.5 w-2.5 rounded-full bg-straw'} />
+            ))}
+          </div>
+        </div>
         {round && <>
           {round.challenge && (
             <section className="spotlight-banner" aria-label="Rival Spotlight challenge">
@@ -142,9 +160,14 @@ export const Game = () => {
               </div>
             </section>
           )}
-          <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => judge(i)} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
+          <section className="flex flex-col items-center gap-1" aria-label="Today's family">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-straw-dark">Today's family</span>
+            <Clutch eggs={init.clutch as never[]} size={44} />
+          </section>
+          <Nest key={round.roundId} roundId={round.roundId} eggs={round.eggs as never[]} referenceEggs={init.clutch as never[]} locked={!!judgeResult || judging} onPick={(i) => { const quick = Date.now() - roundStartedAt.current <= 6000; setQuickCatch(false); void judge(i).then((result) => { if (!result) return; setQuickCatch(result.caught && quick); if (result.caught) setSessionScore((score) => Math.min(3, score + 1)); }); }} reveal={judgeResult ? { correctIndex: judgeResult.correctIndex, pick, caught } : null} onRevealComplete={handleRevealComplete} />
           {judgeResult && <div className="flex flex-col items-center gap-2 mt-4">
             <p className={`text-2xl font-display ${caught ? 'text-moss' : 'text-rust'} fade-in`}>{caught ? 'Caught it.' : 'Fooled. You threw out a real egg.'}</p>
+            {quickCatch && <p className="text-xs font-semibold text-rust">Quick catch</p>}
             <div className="flex items-center gap-2">
               {judgeResult.forger.rivalId && <RivalAvatar id={judgeResult.forger.rivalId} size={34} />}
               <p className="text-xs text-ink-soft">{judgeResult.forger.isBot ? `Laid by ${judgeResult.forger.name ?? 'Wild cuckoo'}` : `Laid by u/${judgeResult.forger.name ?? 'Anonymous forger'}`}</p>

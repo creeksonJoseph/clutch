@@ -23,7 +23,7 @@ export function botForgery(
     100
   );
 
-  const errScale = 0.3 + 2.2 * (1 - skill);
+  const errScale = 0.45 + 2.4 * (1 - skill);
   for (const key of traitIds) {
     const t = TRAIT_BY_ID[key];
     const pTrait = sig.traits[key]!;

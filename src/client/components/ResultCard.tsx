@@ -52,7 +52,7 @@ export function ResultCard({ init }: ResultCardProps) {
   const [data, setData] = useState<ResultsResponse>({
     myEgg: initMyEgg, myEggs: initMyEgg ? [initMyEgg] : [], progress: initProgress, streak: initStreak, tier: initTier,
     generation: { forgeries: 0, judgments: 0, catchRate: 0 }, board: [], botInspections: [], botBoard: [], challengeWins: 0,
-    masteryStats: { judged: 0, caught: 0, mineShown: 0, mineFooled: 0 },
+    masteryStats: { judged: 0, caught: 0, mineShown: 0, mineFooled: 0 }, yesterdayChampion: null,
   });
   const masteryStats = data.masteryStats ?? { judged: 0, caught: 0, mineShown: 0, mineFooled: 0 };
   const detectiveMastery = getDetectiveMastery(masteryStats.judged, masteryStats.caught);
@@ -73,7 +73,6 @@ export function ResultCard({ init }: ResultCardProps) {
 
   const shown = useCounter(data.myEgg?.shown ?? 0);
   const fooled = useCounter(data.myEgg?.fooled ?? 0);
-  const caught = Math.max(0, shown - fooled);
   const handleDiscuss = useCallback(() => { void navigateTo(postUrl); }, [postUrl]);
   const handleJoin = useCallback(async () => {
     setJoining(true);
@@ -90,20 +89,30 @@ export function ResultCard({ init }: ResultCardProps) {
     <div className="flex flex-col gap-4 min-h-full">
       <section className="flex flex-col items-center gap-2" aria-labelledby="your-egg-heading">
         {data.myEgg && <EggSvg egg={data.myEgg.egg as never} size={140} label="Your forged egg" />}
-        <h2 id="your-egg-heading" className="text-xl font-display font-semibold text-ink">Your egg is out in the wild.</h2>
-        <p className="text-sm text-ink-soft text-center">See how well your forgery is holding up.</p>
+        <h2 id="your-egg-heading" className="text-2xl font-display font-semibold text-ink text-center">
+          {shown > 0 ? `Fooled ${fooled} of ${shown}` : 'Waiting for the flock'}
+        </h2>
+        <p className="text-sm text-ink-soft text-center">{init.note}</p>
       </section>
 
-      <section aria-label="Your egg performance" className="flex flex-col gap-2">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="py-1"><div className="text-2xl font-semibold">{fooled}</div><div className="text-xs text-ink-soft">Fooled</div></div>
-          <div className="py-1"><div className="text-2xl font-semibold">{caught}</div><div className="text-xs text-ink-soft">Spotted</div></div>
-          <div className="py-1"><div className="text-2xl font-semibold">{shown}</div><div className="text-xs text-ink-soft">Inspections</div></div>
-        </div>
-        {shown === 0 && <p className="text-sm text-ink-soft text-center">Your egg is waiting for its first inspection. Check back as the flock finds it.</p>}
-        {shown > 0 && <p className="text-xs text-ink-soft text-center">Your fool rate is based on {shown} {shown === 1 ? 'inspection' : 'inspections'} so far.</p>}
+      <section className="flex flex-col items-center gap-2" aria-labelledby="yesterday-champion-heading">
+        <h3 id="yesterday-champion-heading" className="text-xs font-bold uppercase tracking-wider text-ink-soft">Yesterday's champion</h3>
+        {data.yesterdayChampion ? (
+          <div className="flex items-center gap-3">
+            <EggSvg egg={data.yesterdayChampion.egg as never} size={72} label="Yesterday's champion egg" />
+            <div>
+              <p className="text-lg font-semibold text-ink">{data.yesterdayChampion.fooled} fooled</p>
+              <p className="text-xs text-ink-soft">of {data.yesterdayChampion.shown} inspections</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-ink-soft">No egg reached five inspections last generation.</p>
+        )}
       </section>
 
+      <details className="flex flex-col gap-3">
+        <summary className="cursor-pointer text-sm font-semibold text-ink">Stats</summary>
+        <div className="flex flex-col gap-4 pt-2">
       {data.botInspections && data.botInspections.length > 0 && (
         <section className="flex flex-col gap-2" aria-labelledby="rival-verdicts-heading">
           <div>
@@ -169,6 +178,9 @@ export function ResultCard({ init }: ResultCardProps) {
           <span className="text-ink-soft">Title</span><span className="font-semibold text-rust">{data.tier}</span>
         </div>
       </section>
+
+        </div>
+      </details>
 
       {confirmed && <p className="text-sm text-moss text-center">Joined r/{subreddit}</p>}
       <div className="flex flex-wrap justify-end gap-2 mt-auto">

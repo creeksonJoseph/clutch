@@ -80,6 +80,7 @@ export type ForgeRequest = { egg: unknown };
 
 export type ForgeResponse = {
   myEgg: MyEgg;
+  botInspections: BotInspectionSummary[];
   progress: Progress;
   streak: number;
   tier: Tier;
@@ -128,6 +129,7 @@ export type ResultsResponse = {
   rivalRecords?: PlayerRivalRecord[];
   challengeWins?: number;
   masteryStats?: MasteryStats;
+  yesterdayChampion: { egg: unknown; fooled: number; shown: number; foolRate: number; gen: number } | null;
 };
 
 export type ForgeRecord = {
@@ -153,3 +155,5 @@ export type GenSummary = {
   tells: string[];
   simulated: boolean;
 };
+export type ForgeProbeRequest = { egg: unknown };
+export type ForgeProbeResponse = { warmth: 0 | 1 | 2 | 3 | 4; probesLeft: number };
