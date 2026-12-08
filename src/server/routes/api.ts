@@ -545,13 +545,29 @@ api.post('/forge/probe', async (c) => {
 
     const sig = await getOrCreateSignature(gen);
     const values = extractTraits(egg);
-    const meanZ = TRAITS.reduce(
-      (sum, trait) => sum + zScore(trait.id, values[trait.id], sig.ref[trait.id]),
-      0
-    ) / TRAITS.length;
+    const scoredTraits = TRAITS.map((trait) => ({
+      id: trait.id,
+      score: zScore(trait.id, values[trait.id], sig.ref[trait.id]),
+      higher: values[trait.id] > sig.ref[trait.id].mean,
+    })).sort((a, b) => b.score - a.score);
+    const meanZ = scoredTraits.reduce((sum, trait) => sum + trait.score, 0) / TRAITS.length;
     const warmth = (meanZ < 0.8 ? 4 : meanZ < 1.2 ? 3 : meanZ < 1.8 ? 2 : meanZ < 2.6 ? 1 : 0) as 0 | 1 | 2 | 3 | 4;
+    const biggestMismatch = scoredTraits[0]!;
+    const hintCopy: Record<TraitId, [string, string]> = {
+      baseHue: ['Your shell color is shifted too far one way.', 'Your shell color is shifted too far the other way.'],
+      baseSat: ['Your color is too rich.', 'Your color is too muted.'],
+      baseLight: ['Your egg is too bright.', 'Your egg is too dark.'],
+      speckleDensity: ['There are too many speckles.', 'There are too few speckles.'],
+      speckleSize: ['Your speckles are too large.', 'Your speckles are too small.'],
+      speckleDark: ['Your speckles are too dark.', 'Your speckles are too faint.'],
+      ringStrength: ['Your rings are too strong.', 'Your rings are too faint.'],
+      scrawlCount: ['There are too many scrawls.', 'There are too few scrawls.'],
+      scrawlLength: ['Your scrawls are too long.', 'Your scrawls are too short.'],
+      scrawlWobble: ['Your scrawls are too wavy.', 'Your scrawls are too straight.'],
+    };
+    const hint = hintCopy[biggestMismatch.id][biggestMismatch.higher ? 0 : 1];
 
-    return c.json({ warmth, probesLeft: Math.max(0, 12 - count) }, 200);
+    return c.json({ warmth, probesLeft: Math.max(0, 12 - count), hint }, 200);
   } catch (err) {
     console.error('API Forge Probe Error:', err);
     return c.json<ErrorBody>(
